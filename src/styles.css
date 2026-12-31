@@ -37,7 +37,6 @@ header[data-on=steel] { background: var(--steel); }
 header[data-on=oxide] { background: var(--oxide); color: var(--white); }
 header a { text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 750; font-stretch: 112%; font-size: 20px; min-height: 44px; white-space: nowrap; }
-.brand span { font-size: 28px; line-height: 1; }
 nav { display: flex; gap: 24px; font-weight: 550; }
 nav a { padding: 10px 0; }
 nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
