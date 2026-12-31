@@ -14,8 +14,8 @@ self.addEventListener('message', ({ data }: MessageEvent<ToWorker>) => {
   try {
     // A worker does not see the page's fonts
     const fonts = fontSet();
-    fonts?.add(new FontFace('Anek Latin Variable', `url(${latin})`, { weight: '100 800' }));
-    fonts?.add(new FontFace('Anek Devanagari Subset', `url(${devanagari})`, { weight: '400 700' }));
+    fonts?.add(new FontFace('Anek Latin Variable', `url(${latin})`, { weight: '100 800', display: 'swap' }));
+    fonts?.add(new FontFace('Anek Devanagari Subset', `url(${devanagari})`, { weight: '400 700', display: 'swap' }));
     send = createScene(data.canvas, data.view, emit);
   } catch (error) {
     emit({ type: 'failed', reason: String(error) });

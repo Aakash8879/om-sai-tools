@@ -12,22 +12,33 @@ function $<T extends Element = HTMLElement>(selector: string): T {
   return node;
 }
 
+/* Work that can wait for the first paint, one short task at a time, so taps are answered in between */
+const waiting: Array<() => void> = [];
+const next = () => {
+  const task = waiting.shift();
+  if (!task) return;
+  setTimeout(next);
+  task();
+};
+requestAnimationFrame(() => setTimeout(next));
+
 /* Opening status, refreshed each minute */
 const showStatus = () => {
   const s = openStatus(new Date());
   $('#status').textContent = s.label;
   $('#status').classList.toggle('open', s.open);
 };
-showStatus();
+waiting.push(showStatus);
 setInterval(showStatus, 60_000);
 
-const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const localHours = hoursInZone(new Date(), zone);
-if (localHours) {
+waiting.push(() => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const localHours = hoursInZone(new Date(), zone);
+  if (!localHours) return;
   $('#local-hours').hidden = false;
   $('#local-hours dt').textContent = 'Monday in your time';
   $('#local-hours dd').textContent = `${localHours} (${zone.replaceAll('_', ' ')})`;
-}
+});
 
 /* Header takes the colour of the section beneath it */
 const header = $('header');
@@ -44,7 +55,7 @@ const paintHeader = () => {
   }
 };
 addEventListener('scroll', paintHeader, { passive: true });
-paintHeader();
+waiting.push(paintHeader);
 
 setUpMenu(header, $<HTMLButtonElement>('#menu'));
 
@@ -124,7 +135,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('.ask[data-produ
 const asked = new URLSearchParams(location.search);
 if (asked.has('product')) choose(asked.get('product') ?? '', asked.get('job') ?? '');
 form.addEventListener('submit', (e) => e.preventDefault());
-update();
+waiting.push(update);
 
 $('#copy').addEventListener('click', async () => {
   const note = $('#copied');
@@ -191,25 +202,27 @@ if (business.hasWhatsApp) {
 
 /* Until the 3D is ready, and if it cannot run, the page shows a still picture of the first tool */
 const steps = [...document.querySelectorAll<HTMLElement>('#steps li')];
-scene = startStage(
-  {
-    canvas: $<HTMLCanvasElement>('#stage'),
-    boxes: {
-      hero: $('#hero-slot'),
-      anatomy: $('#anatomy'), anatomySlot: $('#anatomy-slot'),
-      cut: $('#cut'), cutSlot: $('#cut-slot'),
-      custom: $('#p-custom'), posalux: $('#p-posalux'), flywheel: $('#p-flywheel'), reshape: $('#p-reshape'),
-      builder: $('#viewer'), contact: $('#medallion'),
+waiting.push(() => {
+  scene = startStage(
+    {
+      canvas: $<HTMLCanvasElement>('#stage'),
+      boxes: {
+        hero: $('#hero-slot'),
+        anatomy: $('#anatomy'), anatomySlot: $('#anatomy-slot'),
+        cut: $('#cut'), cutSlot: $('#cut-slot'),
+        custom: $('#p-custom'), posalux: $('#p-posalux'), flywheel: $('#p-flywheel'), reshape: $('#p-reshape'),
+        builder: $('#viewer'), contact: $('#medallion'),
+      },
+      labels: { tip: $('#l-tip'), braze: $('#l-braze'), shank: $('#l-shank'), screw: $('#l-screw') },
     },
-    labels: { tip: $('#l-tip'), braze: $('#l-braze'), shank: $('#l-shank'), screw: $('#l-screw') },
-  },
-  (event) => {
-    switch (event.type) {
-      case 'first-frame': document.documentElement.classList.add('ready'); break;
-      case 'step': steps.forEach((li, i) => li.classList.toggle('active', i === event.step)); break;
-      case 'facets': $('#facets').textContent = String(event.count); break;
-      case 'finished': $('#cut').classList.toggle('finished', event.finished); break;
-    }
-  },
-);
-update();
+    (event) => {
+      switch (event.type) {
+        case 'first-frame': document.documentElement.classList.add('ready'); break;
+        case 'step': steps.forEach((li, i) => li.classList.toggle('active', i === event.step)); break;
+        case 'facets': $('#facets').textContent = String(event.count); break;
+        case 'finished': $('#cut').classList.toggle('finished', event.finished); break;
+      }
+    },
+  );
+  update(); // hands the scene the chosen tip
+});

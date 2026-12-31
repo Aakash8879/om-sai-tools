@@ -19,10 +19,28 @@ const preloadFont = (): Plugin => ({
   },
 });
 
+/** Puts the styles in the page itself, so the first paint does not wait for a second download. */
+const inlineStyles = (): Plugin => ({
+  name: 'inline-styles',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle, path }) {
+      const root = path === '/index.html' ? './' : '../';
+      return html.replace(/<link rel="stylesheet"[^>]*href="[^"]*?(assets\/[^"]+\.css)"[^>]*>/g, (tag, name: string) => {
+        const file = bundle?.[name];
+        if (file?.type !== 'asset') return tag;
+        const css = typeof file.source === 'string' ? file.source : new TextDecoder().decode(file.source);
+        return `<style>${css.replace(/url\((['"]?)\.\//g, `url($1${root}assets/`)}</style>`;
+      });
+    },
+  },
+});
+
 // Relative paths let the same build run at a domain root or in a sub-folder.
 export default defineConfig({
   base: './',
-  plugins: [preloadFont()],
+  plugins: [preloadFont(), inlineStyles()],
   worker: { format: 'es' },
   build: {
     rollupOptions: {
