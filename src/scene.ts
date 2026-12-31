@@ -389,8 +389,10 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     if (labelsOn) traveller.updateMatrixWorld(true);
     for (const part of ['tip', 'braze', 'shank', 'screw'] as const) {
       const label = el.labels[part];
-      label.classList.toggle('on', labelsOn);
-      if (!labelsOn) continue;
+      // The screw is hidden inside the shank until it slides out
+      const shown = labelsOn && (part !== 'screw' || explode > 2.5);
+      label.classList.toggle('on', shown);
+      if (!shown) continue;
       pos.copy(traveller.anchor(part)).applyMatrix4(traveller.matrixWorld).project(camera);
       label.style.transform = `translate(${((pos.x + 1) / 2) * vw - box.left}px, ${((1 - pos.y) / 2) * vh - box.top}px)`;
     }
