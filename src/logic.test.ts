@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoursInZone, openStatus } from './business';
 import { PRODUCT_PAGES } from './pages';
-import { blend, dimension, enquiryText, SAMPLES, tipProfile, type ToolSpec } from './tool-spec';
+import { blend, dimension, drawingText, enquiryText, SAMPLES, tipProfile, type ToolSpec } from './tool-spec';
 
 const ist = (s: string) => openStatus(new Date(`${s}+05:30`));
 
@@ -45,7 +45,7 @@ describe('tipProfile', () => {
 });
 
 describe('enquiryText', () => {
-  const spec: ToolSpec = { product: 'Posalux diamond tool', shape: 'v', angle: 120, widthMm: 4, quantity: 2, use: 'Bangles', material: 'Gold', machine: '', company: '', country: 'Italy', job: 'New tool', notes: ' ' };
+  const spec: ToolSpec = { product: 'Posalux diamond tool', shape: 'v', angle: 120, widthMm: 4, quantity: 2, use: 'Bangles', material: 'Gold', machine: '', company: '', country: 'Italy', job: 'New tool', notes: ' ', reference: 'none' };
   it('opens with the product', () => expect(enquiryText(spec).split('\n')[0]).toBe('Request for quotation: Posalux diamond tool'));
   it('states the angle only for a V tip and skips empty notes', () => {
     expect(enquiryText(spec)).toContain('120° included angle');
@@ -53,6 +53,13 @@ describe('enquiryText', () => {
     expect(enquiryText(spec)).not.toMatch(/Notes|Machine|Company/);
     expect(enquiryText({ ...spec, shape: 'flat' })).not.toContain('°');
   });
+  it('mentions a drawing or sample only when there is one', () => {
+    expect(enquiryText(spec)).not.toMatch(/Drawing|Photo|Sample/);
+    expect(enquiryText({ ...spec, reference: 'drawing' })).toContain('Drawing: I will send it in my next message.');
+    expect(enquiryText({ ...spec, reference: 'photo' })).toContain('Photo or sketch:');
+    expect(enquiryText({ ...spec, reference: 'sample' })).toContain('Sample tool:');
+  });
+  it('can start from a drawing alone', () => expect(drawingText('a flywheel cutter')).toContain('I have a drawing for a flywheel cutter'));
 });
 
 describe('product pages', () => {

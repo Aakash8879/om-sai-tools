@@ -1,6 +1,7 @@
 /** Writes one light, static page per product, plus the sitemap. Runs before dev and build; the output is not committed. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { business } from '../src/business.ts';
+import { drawingText } from '../src/tool-spec.ts';
 import { PRODUCT_PAGES, SITE, type ProductPage } from '../src/pages.ts';
 
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
@@ -11,6 +12,7 @@ const html = (p: ProductPage) => {
   const image = `${SITE}images/${p.slug}.webp`;
   const quote = `../?${new URLSearchParams({ product: p.product, job: p.job })}#enquire`;
   const chat = `https://wa.me/${digits}?text=${encodeURIComponent(`Hello Om Sai Tools, I would like a quotation: ${p.name}.`)}`;
+  const drawing = `https://wa.me/${digits}?text=${encodeURIComponent(drawingText(p.drawingFor))}`;
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -86,6 +88,8 @@ const html = (p: ProductPage) => {
         <dl class="facts">${p.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
         <h2>What to send for a quote</h2>
         <ul>${p.send.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        <p class="actions"><a class="button line" href="${esc(drawing)}" target="_blank" rel="noopener">Send your drawing on WhatsApp</a></p>
+        <p>Send the message first, then attach your drawing or photo in the chat.</p>
       </aside>
     </div>
   </section>

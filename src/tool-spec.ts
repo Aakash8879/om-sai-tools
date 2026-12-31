@@ -14,7 +14,22 @@ export interface ToolSpec {
   country: string;
   job: string;
   notes: string;
+  reference: Reference;
 }
+
+/** What the customer can send along to show the tool they need. */
+export type Reference = 'none' | 'drawing' | 'photo' | 'sample';
+export const isReference = (v: string): v is Reference => ['none', 'drawing', 'photo', 'sample'].includes(v);
+
+const REFERENCE_LINES: Record<Exclude<Reference, 'none'>, string> = {
+  drawing: 'Drawing: I will send it in my next message.',
+  photo: 'Photo or sketch: I will send it in my next message.',
+  sample: 'Sample tool: I have one. Please tell me how to send it.',
+};
+
+/** Opens a chat for someone who would rather send a drawing than fill in the form. */
+export const drawingText = (item = 'a custom diamond tool'): string =>
+  `Hello Om Sai Tools, I have a drawing for ${item} and would like a quotation. I will send the drawing in my next message.`;
 
 export const SHAPE_NAMES: Record<TipShape, string> = {
   v: 'V point',
@@ -73,6 +88,7 @@ export function enquiryText(s: ToolSpec): string {
     ...optional('Machine', s.machine),
     `Quantity: ${s.quantity}`,
     ...optional('Notes', s.notes),
+    ...(s.reference === 'none' ? [] : [REFERENCE_LINES[s.reference]]),
     'Please confirm price, lead time and delivery terms.',
   ].join('\n');
 }

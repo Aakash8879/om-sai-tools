@@ -108,6 +108,10 @@
     <div class="wrap">
       <h2>Request a quotation</h2>
       <p class="lead">Specify the tip and preview it on the shank. Your selections are written up as an enquiry you can send to the workshop.</p>
+      <div id="drawing-first" hidden>
+        <div><h3>Already have a drawing?</h3><p>Skip the form. Open the chat, press send, then attach your drawing, photo or sketch.</p></div>
+        <a class="button line" id="send-drawing" href="https://wa.me/919892990611" target="_blank" rel="noopener">Send your drawing on WhatsApp</a>
+      </div>
       <div class="bench">
         <div class="preview">
           <div id="viewer" data-turn="builder" tabindex="0" role="img" aria-label="3D preview of your tool. Drag, or use the arrow keys, to turn it."></div>
@@ -140,7 +144,14 @@
             <div><label for="country">Country (optional)</label><input id="country" name="country" type="text" maxlength="60" autocomplete="country-name"></div>
           </div>
           <div><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" rows="2" maxlength="400" placeholder="Drawing number, tolerances, required date"></textarea></div>
+          <fieldset><legend>Drawing or sample</legend><div class="chips">
+            <label><input type="radio" name="reference" value="none" checked>None yet</label>
+            <label><input type="radio" name="reference" value="drawing">Drawing</label>
+            <label><input type="radio" name="reference" value="photo">Photo or sketch</label>
+            <label><input type="radio" name="reference" value="sample">Sample tool</label>
+          </div></fieldset>
           <div class="message"><h3>Your enquiry</h3><pre id="message"></pre></div>
+          <div id="attach" role="status" hidden><p><b>To send your <span id="attach-what">drawing</span>:</b> press “Send on WhatsApp” and send the message. Then tap the paper clip or plus sign in the chat and choose your file. A PDF or a clear photo showing the dimensions is best.</p></div>
           <p class="actions"><a class="button" id="email" href="#enquire" hidden>Send by email</a><a class="button" id="send" href="https://wa.me/919892990611" target="_blank" rel="noopener">Send on WhatsApp</a><button class="button line" type="button" id="copy">Copy enquiry</button></p>
           <p id="copied" role="status"></p>
         </form>

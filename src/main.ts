@@ -2,7 +2,7 @@ import '@fontsource-variable/anek-latin/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
 import { setUpMenu } from './menu';
-import { dimension, enquiryText, HALF_WIDTH, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
+import { dimension, drawingText, enquiryText, HALF_WIDTH, isReference, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
 import { startStage } from './stage';
 import type { Send, Turnable } from './stage-types';
 
@@ -77,6 +77,7 @@ const readSpec = (): ToolSpec => {
   const data = new FormData(form);
   const text = (k: string) => String(data.get(k) ?? '');
   const shape = text('shape');
+  const reference = text('reference');
   return {
     product: text('product'),
     shape: isShape(shape) ? shape : 'v',
@@ -90,6 +91,7 @@ const readSpec = (): ToolSpec => {
     country: text('country'),
     job: text('job'),
     notes: text('notes'),
+    reference: isReference(reference) ? reference : 'none',
   };
 };
 
@@ -115,6 +117,9 @@ const update = () => {
   $('#groove').setAttribute('d', `M0 38H${160 - span / 2}L${cut.join('L')}L${160 + span / 2} 38H320V220H0Z`);
   $('#groove-width').setAttribute('d', `M${160 - span / 2} 14v14M${160 + span / 2} 14v14M${160 - span / 2} 21H${160 + span / 2}`);
   $('#groove-svg').setAttribute('viewBox', `0 0 320 ${Math.max(110, deepest + 26).toFixed(0)}`);
+
+  $('#attach').hidden = !business.hasWhatsApp || (spec.reference !== 'drawing' && spec.reference !== 'photo');
+  $('#attach-what').textContent = spec.reference === 'photo' ? 'photo or sketch' : 'drawing';
 
   const message = enquiryText(spec);
   $('#message').textContent = message;
@@ -196,6 +201,8 @@ if (business.hasWhatsApp) {
     link.href = href;
     link.hidden = false;
   }
+  $<HTMLAnchorElement>('#send-drawing').href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(drawingText())}`;
+  $('#drawing-first').hidden = false;
   const inView = new Set<Element>();
   const covered = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
@@ -204,7 +211,7 @@ if (business.hasWhatsApp) {
     }
     chat.classList.toggle('away', inView.size > 0);
   });
-  for (const node of [form, $('#details'), $('footer')]) covered.observe(node);
+  for (const node of [$('#drawing-first'), form, $('#details'), $('footer')]) covered.observe(node);
   new IntersectionObserver(([entry]) => chat.classList.toggle('small', !entry.isIntersecting)).observe($('.hero-text'));
 }
 

@@ -14,6 +14,8 @@ export interface ProductPage {
   /** Choices this page fills in on the quotation form. */
   product: string;
   job: string;
+  /** Completes "I have a drawing for ..." in the WhatsApp message. */
+  drawingFor: string;
   facts: ReadonlyArray<readonly [string, string]>;
   sections: ReadonlyArray<readonly [string, ...string[]]>;
   send: readonly string[];
@@ -34,6 +36,7 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
     alt: 'Three Posalux-type diamond faceting tools with V point and radius tips on steel shanks',
     product: 'Posalux diamond tool',
     job: 'New tool',
+    drawingFor: 'a Posalux diamond tool',
     facts: [['Machines', 'Posalux-type faceting machines'], ['Workpieces', 'Bangles, chains, rings'], ['Tip profiles', PROFILES], ['Made in', 'Mumbai, India']],
     sections: [
       ['What the tool does', 'A faceting machine spins the diamond tool at speed and brings it to the metal for a short, shallow cut. Each cut leaves one bright facet. The machine then moves the workpiece to the next position, and the facets build up into a pattern.'],
@@ -56,6 +59,7 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
     alt: 'Custom PCD cutting tool with a V point diamond tip brazed to a steel shank',
     product: 'Custom PCD tool',
     job: 'New tool',
+    drawingFor: 'a custom PCD tool',
     facts: [['Tip material', 'PCD (polycrystalline diamond)'], ['Tip profiles', PROFILES], ['Made from', 'Drawing, sample tool or finished pattern'], ['Made in', 'Mumbai, India']],
     sections: [
       ['What PCD is', 'PCD stands for polycrystalline diamond: many small diamond grains sintered into one solid piece. It is much harder than carbide, so an edge ground on it stays sharp for longer in soft, non-ferrous metals.'],
@@ -79,6 +83,7 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
     alt: 'Diamond flywheel cutter with a single diamond tool bolted to the rim of a steel wheel',
     product: 'Flywheel cutter',
     job: 'New tool',
+    drawingFor: 'a flywheel cutter',
     facts: [['Mounting', 'On the rim of the flywheel'], ['Surface', 'Flat, mirror-bright facets'], ['Tip profiles', PROFILES], ['Made in', 'Mumbai, India']],
     sections: [
       ['How a flywheel cutter works', 'The diamond tool sits on the rim of a heavy spinning wheel. Once per turn the tip meets the metal, takes a thin cut and leaves again. The weight of the wheel keeps its speed steady through the cut.'],
@@ -101,6 +106,7 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
     alt: 'Diamond tool being reground on a rotating polishing wheel',
     product: 'Custom PCD tool',
     job: 'Modify an existing tool',
+    drawingFor: 'the modification of a diamond tool',
     facts: [['You supply', 'The tool and the geometry you need'], ['Tip profiles', PROFILES], ['Workshop', 'Goregaon West, Mumbai']],
     sections: [
       ['What modification means', 'The diamond tip is ground on a wheel until it has the new profile. Grinding a diamond tip to a fresh edge is also known as relapping, regrinding or resharpening.'],
