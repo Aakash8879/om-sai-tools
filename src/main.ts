@@ -29,16 +29,40 @@ if (localHours) {
 
 /* Header takes the colour of the section beneath it */
 const header = $('header');
+const themeColor = $<HTMLMetaElement>('meta[name=theme-color]');
 const fields = [...document.querySelectorAll<HTMLElement>('[data-field]')];
 const paintHeader = () => {
   const under = fields.find((f) => f.getBoundingClientRect().bottom > 40);
-  header.dataset.on = under?.dataset.field ?? 'oxide';
+  const field = under?.dataset.field ?? 'oxide';
+  if (header.dataset.on !== field || !themeColor.dataset.set) {
+    header.dataset.on = field;
+    themeColor.dataset.set = 'yes';
+    // Phone browsers tint their own bar to match
+    themeColor.content = getComputedStyle(document.documentElement).getPropertyValue(`--${field}`).trim();
+  }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const p = calm ? 0 : Math.min(1, scrollY / innerHeight);
   $('#backword').style.fontStretch = `${75 + p * 50}%`;
 };
 addEventListener('scroll', paintHeader, { passive: true });
 paintHeader();
+
+/* Phone menu */
+const menu = $<HTMLButtonElement>('#menu');
+const setMenu = (open: boolean) => {
+  header.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+};
+menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+document.addEventListener('click', (e) => {
+  if (!(e.target instanceof Element) || !e.target.closest('#menu')) setMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !header.classList.contains('open')) return;
+  setMenu(false);
+  menu.focus();
+});
 
 /* Tool builder */
 let scene: SceneHandle | undefined;
@@ -122,9 +146,19 @@ const turnable = (v: string | undefined): v is Turnable =>
 for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
   const model = node.dataset.turn;
   if (!turnable(model)) continue;
-  node.addEventListener('pointerdown', (e) => node.setPointerCapture(e.pointerId));
+  // Measured from positions: movementX is unreliable for touch in some phone browsers
+  let x = 0;
+  let y = 0;
+  node.addEventListener('pointerdown', (e) => {
+    node.setPointerCapture(e.pointerId);
+    x = e.clientX;
+    y = e.clientY;
+  });
   node.addEventListener('pointermove', (e) => {
-    if (node.hasPointerCapture(e.pointerId)) scene?.turn(model, e.movementX * 0.011, e.movementY * 0.008);
+    if (!node.hasPointerCapture(e.pointerId)) return;
+    scene?.turn(model, (e.clientX - x) * 0.011, (e.clientY - y) * 0.008);
+    x = e.clientX;
+    y = e.clientY;
   });
   node.addEventListener('keydown', (e) => {
     const step: Record<string, [number, number]> = {
@@ -137,13 +171,25 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
   });
 }
 
-/* Floating WhatsApp button on phones; it steps aside while the quotation form is in view */
+/* Floating WhatsApp button on phones. It shrinks to an icon after the first screen, and steps
+   aside wherever the page offers its own WhatsApp button, so it never covers the form or contacts. */
 const chat = $<HTMLAnchorElement>('#chat');
 if (business.hasWhatsApp) {
-  chat.href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent('Hello Om Sai Tools, I would like a quotation for a diamond tool.')}`;
-  chat.hidden = false;
-  const formInView = new IntersectionObserver(([entry]) => chat.classList.toggle('away', entry.isIntersecting));
-  formInView.observe(form);
+  const href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent('Hello Om Sai Tools, I would like a quotation for a diamond tool.')}`;
+  for (const link of [chat, $<HTMLAnchorElement>('#chat-here')]) {
+    link.href = href;
+    link.hidden = false;
+  }
+  const inView = new Set<Element>();
+  const covered = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) inView.add(target);
+      else inView.delete(target);
+    }
+    chat.classList.toggle('away', inView.size > 0);
+  });
+  for (const node of [form, $('#details'), $('footer')]) covered.observe(node);
+  new IntersectionObserver(([entry]) => chat.classList.toggle('small', !entry.isIntersecting)).observe($('.hero-text'));
 }
 
 /* 3D is loaded after the page is readable; without WebGL the page stands on its own */

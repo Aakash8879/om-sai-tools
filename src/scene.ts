@@ -65,6 +65,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   let vw = 1;
   let vh = 1;
   const resize = () => {
+    if (vw === el.canvas.clientWidth && vh === el.canvas.clientHeight) return; // only the address bar moved
     vw = el.canvas.clientWidth;
     vh = el.canvas.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, vw < 700 ? 1.6 : 1.9));
