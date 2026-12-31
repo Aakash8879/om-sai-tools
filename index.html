@@ -45,7 +45,6 @@
 
 <main id="main">
   <section id="top" class="oxide" data-field="oxide">
-    <p id="backword" aria-hidden="true">Om Sai Tools</p>
     <div id="hero-slot"></div>
     <div class="hero-text">
       <h1>Precision diamond tools, made to your drawing</h1>
@@ -90,19 +89,19 @@
       <p class="lead turn-hint">Drag any tool to turn it.</p>
       <article>
         <div class="slot" id="p-custom" data-turn="custom" tabindex="0" role="img" aria-label="3D model: a custom PCD tool. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Custom PCD tools</h3><p>Send a drawing, a sample tool or the finished pattern you need. The diamond is profiled to match: V point, flat, radius or concave.</p></div>
+        <div><h3>Custom PCD tools</h3><p>The diamond is profiled to match the geometry you supply.</p><dl class="facts"><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div><div><dt>To quote, send</dt><dd>Drawing, sample tool or finished pattern</dd></div></dl><a class="ask" href="#enquire" data-product="Custom PCD tool" data-job="New tool">Request a quote for a custom tool</a></div>
       </article>
       <article>
         <div class="slot" id="p-posalux" data-turn="posalux" tabindex="0" role="img" aria-label="3D model: three Posalux diamond tools. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Posalux diamond tools</h3><p>Diamond tools for Posalux-type faceting machines, the kind used on bangles, chains and rings.</p></div>
+        <div><h3>Posalux diamond tools</h3><p>Diamond tools for faceting jewellery on Posalux-type machines.</p><dl class="facts"><div><dt>Machines</dt><dd>Posalux-type faceting machines</dd></div><div><dt>Workpieces</dt><dd>Bangles, chains, rings</dd></div></dl><a class="ask" href="#enquire" data-product="Posalux diamond tool" data-job="New tool">Request a quote for Posalux tools</a></div>
       </article>
       <article>
         <div class="slot" id="p-flywheel" data-turn="flywheel" tabindex="0" role="img" aria-label="3D model: a flywheel cutter. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Flywheel cutters</h3><p>Rim-mounted cutters that take one fast, shallow cut per revolution to produce a mirror-bright face.</p></div>
+        <div><h3>Flywheel cutters</h3><p>Cutters that take one fast, shallow cut per revolution.</p><dl class="facts"><div><dt>Mounting</dt><dd>On the rim of the flywheel</dd></div><div><dt>Surface</dt><dd>Flat, mirror-bright facets</dd></div></dl><a class="ask" href="#enquire" data-product="Flywheel cutter" data-job="New tool">Request a quote for flywheel cutters</a></div>
       </article>
       <article>
         <div class="slot" id="p-reshape" data-turn="reshape" tabindex="0" role="img" aria-label="3D model: a diamond tool being reground on a polishing wheel. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Tool modification</h3><p>Existing diamond tools can be reprofiled. The tip is ground again on the wheel to the edge geometry you specify.</p></div>
+        <div><h3>Tool modification</h3><p>Existing diamond tools are ground again on the wheel to a new edge.</p><dl class="facts"><div><dt>You supply</dt><dd>The tool and the geometry you need</dd></div><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div></dl><a class="ask" href="#enquire" data-product="Custom PCD tool" data-job="Modify an existing tool">Request a quote for a modification</a></div>
       </article>
     </div>
   </section>
@@ -110,7 +109,7 @@
   <section id="enquire" class="white" data-field="white">
     <div class="wrap">
       <h2>Request a quotation</h2>
-      <p class="lead">Specify the tip and preview it on the shank. Your selections are written up as a formal enquiry, ready to send.</p>
+      <p class="lead">Specify the tip and preview it on the shank. Your selections are written up as an enquiry you can send to the workshop.</p>
       <div class="bench">
         <div class="preview">
           <div id="viewer" data-turn="builder" tabindex="0" role="img" aria-label="3D preview of your tool. Drag, or use the arrow keys, to turn it."></div>
@@ -129,6 +128,7 @@
           </div></fieldset>
           <div class="row" id="angle-row"><label for="angle">V angle</label><output id="angle-out" for="angle">90°</output><input id="angle" name="angle" type="range" min="60" max="150" step="5" value="90"></div>
           <div class="row"><label for="width">Tip width</label><output id="width-out" for="width">5 mm</output><input id="width" name="width" type="range" min="1" max="12" step="0.5" value="5"></div>
+          <div><label for="product">Product</label><select id="product" name="product"><option>Custom PCD tool</option><option>Posalux diamond tool</option><option>Flywheel cutter</option></select></div>
           <fieldset><legend>Requirement</legend><div class="chips">
             <label><input type="radio" name="job" value="New tool" checked>New tool</label>
             <label><input type="radio" name="job" value="Modify an existing tool">Modify an existing tool</label>
@@ -150,9 +150,10 @@
     </div>
   </section>
 
-  <section id="overseas" class="marigold" data-field="marigold">
+  <section id="overseas" class="steel" data-field="steel">
     <div class="wrap">
       <h2>Ordering from outside India</h2>
+      <p class="lead">How an overseas order runs, from first enquiry to dispatch.</p>
       <ol class="route">
         <li><h3>Send your specification</h3><p>Use the enquiry form, or share a drawing with dimensions in millimetres or inches.</p></li>
         <li><h3>Agree the quotation</h3><p>Price, currency, lead time, payment and delivery terms are confirmed in writing for each order.</p></li>
@@ -178,7 +179,16 @@
         </dl>
       </div>
     </div>
-    <footer><span><b>Om Sai Tools</b> <span lang="hi">ओम साई टूल्स</span></span><span>Precision diamond cutting, established 2006</span><span>3D models are illustrations.</span></footer>
+    <footer>
+      <div><b>Om Sai Tools</b> <span lang="hi">ओम साई टूल्स</span><p>Custom PCD diamond tools for jewellery production. Established in Mumbai, 2006.</p></div>
+      <ul>
+        <li><a href="#anatomy">Construction</a></li>
+        <li><a href="#products">Products</a></li>
+        <li><a href="#enquire">Request a quote</a></li>
+        <li><a href="#overseas">Overseas orders</a></li>
+      </ul>
+      <p class="fine">© Om Sai Tools. 3D models are illustrations, not photographs of finished products.</p>
+    </footer>
   </section>
 </main>
 <a id="chat" href="https://wa.me/919892990611" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path class="solid" d="M8.9 7.6c.3 0 .6.1.7.4l.7 1.6c.1.3 0 .6-.2.8l-.6.7c.7 1.4 1.8 2.4 3.3 3.1l.7-.8c.2-.2.5-.3.8-.2l1.6.7c.3.1.5.4.4.7-.1 1.300-1.200 2-2.300 1.900-3.500-.3-6.700-3.400-7-6.800C6.900 8.600 7.700 7.600 8.900 7.600z"/></svg><span>WhatsApp</span></a>

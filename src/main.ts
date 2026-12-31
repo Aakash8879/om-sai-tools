@@ -40,9 +40,6 @@ const paintHeader = () => {
     // Phone browsers tint their own bar to match
     themeColor.content = getComputedStyle(document.documentElement).getPropertyValue(`--${field}`).trim();
   }
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const p = calm ? 0 : Math.min(1, scrollY / innerHeight);
-  $('#backword').style.fontStretch = `${75 + p * 50}%`;
 };
 addEventListener('scroll', paintHeader, { passive: true });
 paintHeader();
@@ -75,6 +72,7 @@ const readSpec = (): ToolSpec => {
   const text = (k: string) => String(data.get(k) ?? '');
   const shape = text('shape');
   return {
+    product: text('product'),
     shape: isShape(shape) ? shape : 'v',
     angle: Number(text('angle') || 90),
     widthMm: Number(text('width')),
@@ -126,6 +124,14 @@ const update = () => {
   $('#send').textContent = business.hasWhatsApp ? 'Send on WhatsApp' : 'Send as text message';
 };
 form.addEventListener('input', update);
+/* A product's own quote link fills in that product */
+for (const link of document.querySelectorAll<HTMLAnchorElement>('.ask')) {
+  link.addEventListener('click', () => {
+    $<HTMLSelectElement>('#product').value = link.dataset.product ?? '';
+    for (const radio of form.querySelectorAll<HTMLInputElement>('[name=job]')) radio.checked = radio.value === link.dataset.job;
+    update();
+  });
+}
 form.addEventListener('submit', (e) => e.preventDefault());
 update();
 

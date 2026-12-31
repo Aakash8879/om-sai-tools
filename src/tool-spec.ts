@@ -1,6 +1,7 @@
 export type TipShape = 'v' | 'flat' | 'radius' | 'concave';
 
 export interface ToolSpec {
+  product: string;
   shape: TipShape;
   /** Included angle in degrees; only meaningful for a V tip. */
   angle: number;
@@ -61,7 +62,7 @@ export function enquiryText(s: ToolSpec): string {
   const tip = s.shape === 'v' ? `${SHAPE_NAMES.v}, ${s.angle}° included angle` : SHAPE_NAMES[s.shape];
   const optional = (label: string, value: string) => (value.trim() ? [`${label}: ${value.trim()}`] : []);
   return [
-    'Request for quotation: PCD diamond tool',
+    `Request for quotation: ${s.product}`,
     ...optional('Company', s.company),
     ...optional('Country', s.country),
     `Requirement: ${s.job}`,

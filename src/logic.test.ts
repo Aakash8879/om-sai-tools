@@ -44,7 +44,8 @@ describe('tipProfile', () => {
 });
 
 describe('enquiryText', () => {
-  const spec: ToolSpec = { shape: 'v', angle: 120, widthMm: 4, quantity: 2, use: 'Bangles', material: 'Gold', machine: '', company: '', country: 'Italy', job: 'New tool', notes: ' ' };
+  const spec: ToolSpec = { product: 'Posalux diamond tool', shape: 'v', angle: 120, widthMm: 4, quantity: 2, use: 'Bangles', material: 'Gold', machine: '', company: '', country: 'Italy', job: 'New tool', notes: ' ' };
+  it('opens with the product', () => expect(enquiryText(spec).split('\n')[0]).toBe('Request for quotation: Posalux diamond tool'));
   it('states the angle only for a V tip and skips empty notes', () => {
     expect(enquiryText(spec)).toContain('120° included angle');
     expect(enquiryText(spec)).toContain('Country: Italy');
