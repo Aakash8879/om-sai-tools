@@ -1,5 +1,4 @@
 import '@fontsource-variable/anek-latin/wdth.css';
-import '@fontsource-variable/anek-devanagari/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
 import { dimension, enquiryText, HALF_WIDTH, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
@@ -134,11 +133,7 @@ viewer.addEventListener('keydown', (e) => {
 /* 3D is loaded after the page is readable; without WebGL the page stands on its own */
 async function start() {
   try {
-    const [{ createScene }] = await Promise.all([
-      import('./scene'),
-      document.fonts.load("700 40px 'Anek Devanagari Variable'", 'ॐ'),
-      document.fonts.load("700 40px 'Anek Latin Variable'", 'OM'),
-    ]);
+    const { createScene } = await import('./scene');
     const steps = [...document.querySelectorAll<HTMLElement>('#steps li')];
     scene = createScene(
       {
@@ -156,10 +151,10 @@ async function start() {
       {
         onAnatomyStep: (n) => steps.forEach((li, i) => li.classList.toggle('active', i === n)),
         onFacets: (n) => { $('#facets').textContent = String(n); },
+        onFirstFrame: () => document.documentElement.classList.add('ready'),
       },
     );
     update();
-    document.documentElement.classList.add('ready');
   } catch (error) {
     console.error('3D scene could not start', error);
     document.documentElement.classList.add('no-3d');

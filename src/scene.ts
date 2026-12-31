@@ -19,6 +19,8 @@ export interface SceneElements {
 export interface SceneCallbacks {
   onAnatomyStep(step: number): void;
   onFacets(count: number): void;
+  /** The first tool is on screen; the other models follow in the background. */
+  onFirstFrame(): void;
 }
 export interface SceneHandle {
   setBuilderProfile(profile: number[]): void;
@@ -92,42 +94,89 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   const heroProfile = tipProfile('v', 100);
   const traveller = new Tool(mats, heroProfile);
 
-  const rig = new THREE.Group();
-  const wheel = new Flywheel(mats, heroProfile);
-  const bangle = new Bangle(mats);
-  const reach = WHEEL.tipRadius + BANGLE_RADIUS - 0.06;
-  const half = new THREE.Vector3(-Math.cos(CONTACT), -Math.sin(CONTACT), 0).multiplyScalar(reach / 2);
-  wheel.position.copy(half).negate();
-  bangle.position.copy(half);
-  bangle.position.z = 0.32;
-  rig.add(wheel, bangle);
+  scene.add(traveller);
 
-  const chipMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.035), mats.gold, CHIPS);
-  chipMesh.frustumCulled = false;
-  const chips = Array.from({ length: CHIPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }));
-  const contactPoint = new THREE.Vector3(Math.cos(CONTACT), Math.sin(CONTACT), 0).multiplyScalar(BANGLE_RADIUS).add(bangle.position);
-  rig.add(chipMesh);
+  const buildCutting = () => {
+    const rig = new THREE.Group();
+    const wheel = new Flywheel(mats, heroProfile);
+    const bangle = new Bangle(mats);
+    const reach = WHEEL.tipRadius + BANGLE_RADIUS - 0.06;
+    const half = new THREE.Vector3(-Math.cos(CONTACT), -Math.sin(CONTACT), 0).multiplyScalar(reach / 2);
+    wheel.position.copy(half).negate();
+    bangle.position.copy(half);
+    bangle.position.z = 0.32;
+    const chipMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.035), mats.gold, CHIPS);
+    chipMesh.frustumCulled = false;
+    const chips = Array.from({ length: CHIPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }));
+    const contactPoint = new THREE.Vector3(Math.cos(CONTACT), Math.sin(CONTACT), 0).multiplyScalar(BANGLE_RADIUS).add(bangle.position);
+    rig.add(wheel, bangle, chipMesh);
+    return { rig, wheel, bangle, chipMesh, chips, contactPoint };
+  };
+  const buildPosalux = () => {
+    const group = new THREE.Group();
+    [tipProfile('v', 130), tipProfile('radius'), tipProfile('v', 75)].forEach((profile, i) => {
+      const t = new Tool(mats, profile);
+      t.position.set((i - 1) * 1.35, 0.8 + (i === 1 ? 0.35 : 0), i === 1 ? 0.5 : 0);
+      t.rotation.set(0, -0.35, (1 - i) * 0.16);
+      group.add(t);
+    });
+    return group;
+  };
+  const buildReshape = () => {
+    const group = new THREE.Group();
+    const lap = lapWheel(mats);
+    lap.position.y = -1.1;
+    const worn = new Tool(mats);
+    worn.scale.setScalar(0.85);
+    worn.rotation.set(Math.PI, 0.5, 0);
+    group.add(lap, worn);
+    return { group, lap, worn };
+  };
 
-  const custom = new Tool(mats);
-  const posalux = new THREE.Group();
-  const pair = [new Tool(mats, tipProfile('v', 130)), new Tool(mats, tipProfile('radius')), new Tool(mats, tipProfile('v', 75))];
-  pair.forEach((t, i) => {
-    t.position.set((i - 1) * 1.35, 0.8 + (i === 1 ? 0.35 : 0), i === 1 ? 0.5 : 0);
-    t.rotation.set(0, -0.35, (1 - i) * 0.16);
-    posalux.add(t);
-  });
-  const flywheel = new Flywheel(mats, tipProfile('v', 130));
-  const reshape = new THREE.Group();
-  const lap = lapWheel(mats);
-  lap.position.y = -1.1;
-  const worn = new Tool(mats);
-  worn.scale.setScalar(0.85);
-  worn.rotation.set(Math.PI, 0.5, 0);
-  reshape.add(lap, worn);
+  let cutting: ReturnType<typeof buildCutting> | undefined;
+  let custom: Tool | undefined;
+  let posalux: THREE.Group | undefined;
+  let flywheel: Flywheel | undefined;
+  let reshape: ReturnType<typeof buildReshape> | undefined;
+  let built: Tool | undefined;
+  let badge: THREE.Group | undefined;
 
-  const built = new Tool(mats);
-  const badge = medallion(mats);
-  scene.add(traveller, rig, custom, posalux, flywheel, reshape, built, badge);
+  /** Prepares a model's shaders off screen, so it never stutters when it first scrolls into view. */
+  const enter = async (model: THREE.Object3D) => {
+    await renderer.compileAsync(model, camera, scene);
+    model.visible = false; // its section turns it on
+    scene.add(model);
+    await new Promise((done) => setTimeout(done)); // let the page breathe between models
+  };
+  const buildRest = async () => {
+    const cut = buildCutting();
+    await enter(cut.rig);
+    cutting = cut;
+    const c = new Tool(mats);
+    await enter(c);
+    custom = c;
+    const p = buildPosalux();
+    await enter(p);
+    posalux = p;
+    const f = new Flywheel(mats, tipProfile('v', 130));
+    await enter(f);
+    flywheel = f;
+    const r = buildReshape();
+    await enter(r.group);
+    reshape = r;
+    const t = new Tool(mats);
+    await enter(t);
+    built = t;
+    // Only the emblem needs lettering, so only the emblem waits for the fonts.
+    await Promise.allSettled([
+      document.fonts.load("700 40px 'Anek Devanagari Subset'", 'ॐ'),
+      document.fonts.load("700 40px 'Anek Latin Variable'", 'OM'),
+    ]);
+    const m = medallion(mats);
+    await enter(m);
+    badge = m;
+    performance.mark('all-3d-ready');
+  };
 
   /* ---- State ---- */
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
@@ -174,14 +223,15 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     const t = still ? 0 : time;
     pointer.sx = ease(pointer.sx, still ? 0 : pointer.x, 4);
     pointer.sy = ease(pointer.sy, still ? 0 : pointer.y, 4);
-    intro = Math.min(1, intro + dt / 1.7);
+    intro = Math.min(1, intro + dt / 1.2);
     const landed = 1 - (1 - intro) ** 4;
 
     /* Cutting rig */
     const cutSlot = slotOf(el.cutSlot);
     const cutPin = pinned(el.cut);
-    rig.visible = cutSlot.visible;
-    if (rig.visible) {
+    if (cutting) cutting.rig.visible = cutSlot.visible;
+    if (cutting && cutSlot.visible) {
+      const { rig, wheel, bangle, chipMesh, chips, contactPoint } = cutting;
       const fit = Math.min(cutSlot.w / 5.4, cutSlot.h / 5.5);
       rig.position.set(cutSlot.x, cutSlot.y, 0);
       rig.scale.setScalar(fit);
@@ -220,7 +270,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     const toAnatomy = smoothstep(arriving(el.anatomy), 0.1, 1);
     const toWheel = smoothstep(arriving(el.cut), 0.15, 0.98);
     traveller.visible = toWheel < 1;
-    wheel.tool.visible = !traveller.visible;
+    if (cutting) cutting.wheel.tool.visible = !traveller.visible;
     const pin = pinned(el.anatomy);
     explode = ease(explode, clamp(pin * 3.4, 0, 3) * (pin > 0.9 ? 1 - smoothstep(pin, 0.9, 1) : 1), 6);
     if (traveller.visible) {
@@ -235,9 +285,9 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
         lerp(0.2 + pointer.sy * 0.12, 0.2, toAnatomy),
         lerp(-0.62 + sway + pointer.sx * 0.3 + (1 - landed) * 4.5, -0.55 + pointer.sx * 0.15 + pin * 0.35, toAnatomy) + Math.sin(toAnatomy * Math.PI) * 1.2,
         lerp(-0.42, 0, toAnatomy));
-      if (toWheel > 0) {
-        rig.updateMatrixWorld(true);
-        wheel.slot.matrixWorld.decompose(rimPos, rimQuat, rimScale);
+      if (toWheel > 0 && cutting) {
+        cutting.rig.updateMatrixWorld(true);
+        cutting.wheel.slot.matrixWorld.decompose(rimPos, rimQuat, rimScale);
         pos.copy(traveller.position).lerp(rimPos, toWheel);
         pos.z += Math.sin(toWheel * Math.PI) * 1.2;
         quat.setFromEuler(euler.copy(traveller.rotation)).slerp(rimQuat, toWheel);
@@ -264,32 +314,35 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     }
 
     /* Products */
-    const place = (group: THREE.Object3D, node: HTMLElement, spanW: number, spanH: number, draw: (s: Slot, scale: number) => void) => {
+    const place = <T extends THREE.Object3D>(group: T | undefined, node: HTMLElement, spanW: number, spanH: number, draw: (s: Slot, scale: number, model: T) => void) => {
+      if (!group) return;
       const s = slotOf(node);
       group.visible = s.visible;
-      if (s.visible) draw(s, Math.min(s.w / spanW, s.h / spanH));
+      if (s.visible) draw(s, Math.min(s.w / spanW, s.h / spanH), group);
     };
-    place(custom, el.products.custom, 2, 2.9, (s, k) => {
+    place(custom, el.products.custom, 2, 2.9, (s, k, custom) => {
       const at = (t * 0.45) % morph.length;
       const i = Math.floor(at);
       custom.setProfile(blend(morph[i], morph[(i + 1) % morph.length], smoothstep(at - i, 0.55, 1)));
       centre(custom, s, k, 0.25, -0.5 + s.travel * 1.6 + pointer.sx * 0.2, -0.2);
     });
-    place(posalux, el.products.posalux, 4.4, 3.6, (s, k) => {
+    place(posalux, el.products.posalux, 4.4, 3.6, (s, k, posalux) => {
       posalux.position.set(s.x, s.y, 0);
       posalux.scale.setScalar(k);
       posalux.rotation.set(0.2, s.travel * 0.9 + pointer.sx * 0.15, 0);
     });
-    place(flywheel, el.products.flywheel, 4.2, 4.2, (s, k) => {
+    place(flywheel, el.products.flywheel, 4.2, 4.2, (s, k, flywheel) => {
       flywheel.position.set(s.x, s.y, 0);
       flywheel.scale.setScalar(k);
       flywheel.rotation.set(-0.3, 0.6 - s.travel * 0.7 + pointer.sx * 0.15, 0);
       flywheel.rotor.rotation.z = -t * 1.1 - s.travel * 3;
     });
-    place(reshape, el.products.reshape, 4.1, 3.6, (s, k) => {
-      reshape.position.set(s.x, s.y, 0);
-      reshape.scale.setScalar(k);
-      reshape.rotation.set(0.42, pointer.sx * 0.15, 0);
+    place(reshape?.group, el.products.reshape, 4.1, 3.6, (s, k, group) => {
+      if (!reshape) return;
+      const { lap, worn } = reshape;
+      group.position.set(s.x, s.y, 0);
+      group.scale.setScalar(k);
+      group.rotation.set(0.42, pointer.sx * 0.15, 0);
       lap.rotation.y = t * 9;
       // As it is lowered onto the wheel the worn edge is ground back to a clean point.
       const ground = still ? 1 : smoothstep(s.travel, -0.3, 0.15);
@@ -298,7 +351,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     });
 
     /* Builder preview */
-    place(built, el.builder, 2, 3, (s, k) => {
+    place(built, el.builder, 2, 3, (s, k, built) => {
       if (builderNow.some((v, i) => Math.abs(v - builderTarget[i]) > 0.001)) {
         const q = still ? 1 : 1 - Math.exp(-9 * dt);
         builderNow = blend(builderNow, builderTarget, q);
@@ -309,7 +362,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
       centre(built, s, k, turn.sx, turn.sy, 0);
     });
 
-    place(badge, el.contact, 3, 3, (s, k) => {
+    place(badge, el.contact, 3, 3, (s, k, badge) => {
       badge.position.set(s.x, s.y, 0);
       badge.scale.setScalar(k);
       badge.rotation.set(0.05 + pointer.sy * 0.2, Math.sin(t * 0.6) * 0.4 + s.travel * 1.6 + pointer.sx * 0.25, 0);
@@ -318,13 +371,25 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     renderer.render(scene, camera);
   };
 
+  let started = false;
   let last = performance.now();
-  renderer.setAnimationLoop((now) => {
+  const tick = (now: number) => {
     if (document.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     frame(now / 1000, dt);
-  });
+    if (started) return;
+    started = true;
+    performance.mark('first-3d-ready');
+    on.onFirstFrame();
+    buildRest().catch((error: unknown) => console.error('Some 3D models could not be built', error));
+  };
+  // Let the graphics card prepare the first tool's materials together, without blocking the page.
+  const begin = () => {
+    last = performance.now();
+    renderer.setAnimationLoop(tick);
+  };
+  renderer.compileAsync(scene, camera).then(begin, begin);
 
   return {
     setBuilderProfile: (p) => { builderTarget = p; },

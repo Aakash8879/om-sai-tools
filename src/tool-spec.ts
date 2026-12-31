@@ -24,6 +24,10 @@ export const SHAPE_NAMES: Record<TipShape, string> = {
 
 /** Half width of the modelled tool, in scene units. */
 export const HALF_WIDTH = 0.5;
+/** Depth of the shank, and the seat cut into it for the diamond tip. */
+export const DEPTH = 0.8;
+export const SHOULDER_DROP = 0.5;
+export const NOTCH_Z = 0.06;
 export const SAMPLES = 41;
 
 /**

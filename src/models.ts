@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
-import { HALF_WIDTH, SAMPLES, tipProfile } from './tool-spec';
+import { SHANK_INDEX, SHANK_VERTICES } from './generated/shank';
+import { DEPTH, HALF_WIDTH, NOTCH_Z, SAMPLES, SHOULDER_DROP, tipProfile } from './tool-spec';
 
 /* ---------- Textures drawn in code, so nothing has to be downloaded ---------- */
 
@@ -89,6 +89,25 @@ export function createMaterials() {
   });
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc04a, metalness: 1, roughness: 0.2 });
   return {
+    /** Diamond maker's mark, as stamped on the real shank. */
+    mark: new THREE.MeshStandardMaterial({
+      color: 0x2a2220, metalness: 0.6, roughness: 0.7, transparent: true, polygonOffset: true, polygonOffsetFactor: -2,
+      alphaMap: canvasTexture(128, 128, (c) => {
+        c.fillStyle = '#000';
+        c.fillRect(0, 0, 128, 128);
+        c.strokeStyle = '#fff';
+        c.lineWidth = 7;
+        for (const r of [54, 24]) {
+          c.beginPath();
+          c.moveTo(64, 64 - r);
+          c.lineTo(64 + r * 0.7, 64);
+          c.lineTo(64, 64 + r);
+          c.lineTo(64 - r * 0.7, 64);
+          c.closePath();
+          c.stroke();
+        }
+      }),
+    }),
     steel,
     darkSteel: new THREE.MeshStandardMaterial({ color: 0x8d8784, metalness: 1, roughness: 0.42, roughnessMap: marks }),
     brass: new THREE.MeshStandardMaterial({ color: 0xe9a93a, metalness: 1, roughness: 0.28 }),
@@ -103,50 +122,27 @@ export type Materials = ReturnType<typeof createMaterials>;
 
 /* ---------- The tool: steel shank, braze, diamond tip ---------- */
 
-const SHOULDER_DROP = 0.5;
-const DEPTH = 0.8;
-const NOTCH_Z = 0.06;
+const words = <T>(base64: string, View: new (buffer: ArrayBuffer) => T): T =>
+  new View(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer);
 
 let shankCache: THREE.BufferGeometry | undefined;
 
+/** The carved shank is prepared by scripts/build-shank.ts; here it only needs unpacking. */
 function shankGeometry(): THREE.BufferGeometry {
   if (shankCache) return shankCache;
-  const w = HALF_WIDTH;
-  const s = new THREE.Shape();
-  s.moveTo(-w, 0);
-  s.lineTo(-w, -1.75);
-  s.quadraticCurveTo(-w, -2, -0.2, -2.15);
-  s.lineTo(0.2, -2.15);
-  s.quadraticCurveTo(w, -2, w, -1.75);
-  s.lineTo(w, 0);
-  s.closePath();
-  const bevel = 0.025;
-  const body = new THREE.ExtrudeGeometry(s, {
-    depth: DEPTH - bevel * 2, bevelSize: bevel, bevelOffset: -bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 12,
-  });
-  body.translate(0, 0, -DEPTH / 2 + bevel);
-
-  const cut = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0) => {
-    const b = new Brush(g);
-    b.position.set(x, y, z);
-    b.rotation.set(rx, 0, rz);
-    b.updateMatrixWorld();
-    return b;
-  };
-  const evaluator = new Evaluator();
-  evaluator.useGroups = false;
-  let result = new Brush(body);
-  result.updateMatrixWorld();
-  for (const tool of [
-    cut(new THREE.BoxGeometry(2, 1, 1), 0, -SHOULDER_DROP + 0.5, NOTCH_Z + 0.5), // seat for the tip
-    cut(new THREE.BoxGeometry(2, 1, 2), 0, 0.42, -0.6, -0.45), // clearance slope behind it
-    cut(new THREE.CylinderGeometry(0.23, 0.23, 2, 40), 0, -1.6, 0, Math.PI / 2), // mounting hole
-    cut(new THREE.CylinderGeometry(0.085, 0.085, 1, 24), 0.5, -0.95, -0.02, 0, Math.PI / 2), // side screw hole
-  ]) {
-    result = evaluator.evaluate(result, tool, SUBTRACTION);
-  }
-  shankCache = result.geometry;
-  return shankCache;
+  const packed = words(SHANK_VERTICES, Int16Array);
+  const count = packed.length / 8;
+  const read = (offset: number, size: number, unit: number) =>
+    new THREE.Float32BufferAttribute(
+      Float32Array.from({ length: count * size }, (_, i) => packed[Math.floor(i / size) * 8 + offset + (i % size)] / unit), size,
+    );
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', read(0, 3, 8192));
+  g.setAttribute('normal', read(3, 3, 32767));
+  g.setAttribute('uv', read(6, 2, 8192));
+  g.setIndex(new THREE.BufferAttribute(words(SHANK_INDEX, Uint16Array), 1));
+  shankCache = g;
+  return g;
 }
 
 function tipGeometry(profile: readonly number[]): THREE.BufferGeometry {
@@ -194,24 +190,7 @@ export class Tool extends THREE.Group {
     // Diamond maker's mark, as stamped on the real shank.
     const mark = new THREE.Mesh(
       new THREE.PlaneGeometry(0.34, 0.34),
-      new THREE.MeshStandardMaterial({
-        color: 0x2a2220, metalness: 0.6, roughness: 0.7, transparent: true, polygonOffset: true, polygonOffsetFactor: -2,
-        alphaMap: canvasTexture(128, 128, (c) => {
-          c.fillStyle = '#000';
-          c.fillRect(0, 0, 128, 128);
-          c.strokeStyle = '#fff';
-          c.lineWidth = 7;
-          for (const r of [54, 24]) {
-            c.beginPath();
-            c.moveTo(64, 64 - r);
-            c.lineTo(64 + r * 0.7, 64);
-            c.lineTo(64, 64 + r);
-            c.lineTo(64 - r * 0.7, 64);
-            c.closePath();
-            c.stroke();
-          }
-        }),
-      }),
+      m.mark,
     );
     mark.position.set(0, -0.92, DEPTH / 2 + 0.002);
 
@@ -397,7 +376,7 @@ export function medallion(m: Materials): THREE.Group {
     }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = "700 400px 'Anek Devanagari Variable', 'Nirmala UI', sans-serif";
+    c.font = "700 400px 'Anek Devanagari Subset', 'Nirmala UI', sans-serif";
     const box = c.measureText('ॐ');
     c.fillText('ॐ', 0, (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
     const arc = (text: string, px: number, step: number, top: boolean) => {
