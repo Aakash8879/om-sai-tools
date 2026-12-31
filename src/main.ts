@@ -22,6 +22,14 @@ const next = () => {
 };
 requestAnimationFrame(() => setTimeout(next));
 
+/* The first paint lays out only the first screen (see .laid in the styles); the rest follows section by section */
+for (const section of document.querySelectorAll<HTMLElement>('main > section:not(#top)')) {
+  waiting.push(() => {
+    section.classList.add('laid');
+    section.getBoundingClientRect(); // lay it out now, in this short task
+  });
+}
+
 /* Opening status, refreshed each minute */
 const showStatus = () => {
   const s = openStatus(new Date());

@@ -417,7 +417,10 @@ export function createScene(canvas: HTMLCanvasElement | OffscreenCanvas, first: 
     started = true;
     performance.mark('first-3d-ready');
     emit({ type: 'first-frame' });
-    buildRest().catch((error: unknown) => console.error('Some 3D models could not be built', error));
+    // The page is now fading out its still picture (0.2 s). Preparing more models would keep the graphics card busy and stall the fade.
+    setTimeout(() => {
+      buildRest().catch((error: unknown) => console.error('Some 3D models could not be built', error));
+    }, 250);
   };
   // Let the graphics card prepare the first tool's materials together, without blocking the page.
   const begin = () => {
