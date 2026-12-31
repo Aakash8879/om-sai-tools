@@ -4,33 +4,11 @@ import {
 } from './models';
 import { blend, tipProfile } from './tool-spec';
 
-export type Turnable = 'builder' | 'bangle' | 'custom' | 'posalux' | 'flywheel' | 'reshape' | 'badge';
+import type { Box, Part, SceneEvent, Send, Turnable, View } from './stage-types';
 
-export interface SceneElements {
-  canvas: HTMLCanvasElement;
-  hero: HTMLElement;
-  anatomy: HTMLElement;
-  anatomySlot: HTMLElement;
-  cut: HTMLElement;
-  cutSlot: HTMLElement;
-  products: { custom: HTMLElement; posalux: HTMLElement; flywheel: HTMLElement; reshape: HTMLElement };
-  builder: HTMLElement;
-  contact: HTMLElement;
-  labels: Record<'tip' | 'braze' | 'shank' | 'screw', HTMLElement>;
-}
-export interface SceneCallbacks {
-  onAnatomyStep(step: number): void;
-  onFacets(count: number): void;
-  /** The last facet is cut and the finished bangle is on show. */
-  onFinished(finished: boolean): void;
-  /** The first tool is on screen; the other models follow in the background. */
-  onFirstFrame(): void;
-}
-export interface SceneHandle {
-  setBuilderProfile(profile: number[]): void;
-  /** Turns one model by hand, in radians. */
-  turn(model: Turnable, dx: number, dy: number): void;
-}
+/** The fonts this code can draw with, on the page or in a worker. */
+export const fontSet = (): FontFaceSet | undefined =>
+  typeof document === 'undefined' ? (self as unknown as { fonts?: FontFaceSet }).fonts : document.fonts;
 
 const TAU = Math.PI * 2;
 const CONTACT = (130 / 180) * Math.PI; // where the tip meets the bangle, seen from the bangle
@@ -39,9 +17,9 @@ const { clamp, smoothstep, lerp, damp } = THREE.MathUtils;
 
 interface Slot { x: number; y: number; w: number; h: number; visible: boolean; travel: number }
 
-export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer = new THREE.WebGLRenderer({ canvas: el.canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+export function createScene(canvas: HTMLCanvasElement | OffscreenCanvas, first: View, emit: (event: SceneEvent) => void): Send {
+  let view = first;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
@@ -65,37 +43,32 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   let vw = 1;
   let vh = 1;
   const resize = () => {
-    if (vw === el.canvas.clientWidth && vh === el.canvas.clientHeight) return; // only the address bar moved
-    vw = el.canvas.clientWidth;
-    vh = el.canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, vw < 700 ? 1.6 : 1.9));
+    if (vw === view.width && vh === view.height) return; // only the address bar moved
+    vw = view.width;
+    vh = view.height;
+    renderer.setPixelRatio(Math.min(view.ratio, vw < 700 ? 1.6 : 1.9));
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / vh;
     camera.updateProjectionMatrix();
   };
   resize();
-  addEventListener('resize', resize);
 
   /** Page rectangle to world space, so every model stays attached to its place in the layout. */
-  const slotOf = (node: HTMLElement): Slot => {
-    const r = node.getBoundingClientRect();
+  const slotOf = (r: Box): Slot => {
     const u = viewH / vh;
     return {
       x: (r.left + r.width / 2 - vw / 2) * u,
       y: (vh / 2 - r.top - r.height / 2) * u,
       w: r.width * u,
       h: r.height * u,
-      visible: r.bottom > -vh * 0.35 && r.top < vh * 1.35,
+      visible: r.top + r.height > -vh * 0.35 && r.top < vh * 1.35,
       travel: clamp((vh / 2 - r.top - r.height / 2) / vh, -1, 1),
     };
   };
   /** 0 when a pinned section arrives, 1 when it lets go. */
-  const pinned = (node: HTMLElement) => {
-    const r = node.getBoundingClientRect();
-    return clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
-  };
+  const pinned = (r: Box) => clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
   /** 0 when a section's top enters at the bottom of the screen, 1 when it reaches the top. */
-  const arriving = (node: HTMLElement) => clamp(1 - node.getBoundingClientRect().top / vh, 0, 1);
+  const arriving = (r: Box) => clamp(1 - r.top / vh, 0, 1);
 
   /* ---- Models ---- */
   const mats = createMaterials();
@@ -169,8 +142,8 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     built = t;
     // Only the emblem needs lettering, so only the emblem waits for the fonts.
     await Promise.allSettled([
-      document.fonts.load("700 40px 'Anek Devanagari Subset'", 'ॐ'),
-      document.fonts.load("700 40px 'Anek Latin Variable'", 'OM'),
+      fontSet()?.load("700 40px 'Anek Devanagari Subset'", 'ॐ'),
+      fontSet()?.load("700 40px 'Anek Latin Variable'", 'OM'),
     ]);
     const m = medallion(mats);
     await enter(m);
@@ -179,12 +152,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   };
 
   /* ---- State ---- */
-  const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    pointer.x = (e.clientX / vw) * 2 - 1;
-    pointer.y = (e.clientY / vh) * 2 - 1;
-  }, { passive: true });
+  const pointer = { sx: 0, sy: 0 };
 
   /** How far each model has been turned by hand: target, and the smoothed value drawn. */
   const hand = (x = 0, y = 0) => ({ x, y, sx: x, sy: y });
@@ -216,7 +184,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   let explode = 0;
   let cutAmount = 0;
   let spin = 0;
-  let intro = calm.matches ? 1 : 0;
+  let labelsShown = false;
   let lastStep = -1;
   let lastFacets = -1;
 
@@ -246,13 +214,12 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   const freshProfile = tipProfile('v', 100);
 
   const frame = (time: number, dt: number) => {
-    const still = calm.matches;
+    const still = view.calm;
+    const { boxes } = view;
     const ease = (from: number, to: number, speed: number) => (still ? to : damp(from, to, speed, dt));
     const t = still ? 0 : time;
-    pointer.sx = ease(pointer.sx, still ? 0 : pointer.x, 4);
-    pointer.sy = ease(pointer.sy, still ? 0 : pointer.y, 4);
-    intro = Math.min(1, intro + dt / 1.2);
-    const landed = 1 - (1 - intro) ** 4;
+    pointer.sx = ease(pointer.sx, still ? 0 : view.pointer.x, 4);
+    pointer.sy = ease(pointer.sy, still ? 0 : view.pointer.y, 4);
     for (const h of Object.values(turns)) {
       h.sx = ease(h.sx, h.x, 8);
       h.sy = ease(h.sy, h.y, 8);
@@ -264,8 +231,8 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     lamps[0].position.x = -3.2 + Math.sin(t * 0.6) * 1.2;
 
     /* Cutting rig */
-    const cutSlot = slotOf(el.cutSlot);
-    const cutPin = pinned(el.cut);
+    const cutSlot = slotOf(boxes.cutSlot);
+    const cutPin = pinned(boxes.cut);
     if (cutting) cutting.rig.visible = cutSlot.visible;
     if (cutting && cutSlot.visible) {
       const { rig, wheel, home, mount, seat, bangle, sparkles, chipMesh, chips, contactPoint } = cutting;
@@ -282,7 +249,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
       const facets = Math.round(cutAmount * FACETS);
       bangle.setCut(facets / FACETS);
       bangle.rotation.z = CONTACT - cutAmount * TAU;
-      if (facets !== lastFacets) on.onFacets((lastFacets = facets));
+      if (facets !== lastFacets) emit({ type: 'facets', count: (lastFacets = facets) });
 
       wheel.visible = show < 1;
       wheel.position.set(home.x - show * 4.5, home.y + show * 4.5, home.z);
@@ -290,7 +257,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
       showTurn = show > 0 ? showTurn + (still ? 0 : dt * 0.5) : 0;
       mount.rotation.set(show * (0.25 + turns.bangle.sx), show * (0.75 + showTurn + turns.bangle.sy), 0);
       const finished = show > 0.5 && facets === FACETS;
-      if (finished !== lastFinished) on.onFinished((lastFinished = finished));
+      if (finished !== lastFinished) emit({ type: 'finished', finished: (lastFinished = finished) });
       if (show > 0) shade('bangle', cutSlot.x, cutSlot.y - fit * 2.45, fit * 4.2 * show);
 
       // Facets flash as they turn through the light, the way cut gold does.
@@ -328,26 +295,26 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     }
 
     /* The travelling tool: hero, then taken apart, then bolted into the flywheel */
-    const toAnatomy = smoothstep(arriving(el.anatomy), 0.1, 1);
-    const toWheel = smoothstep(arriving(el.cut), 0.15, 0.98);
+    const toAnatomy = smoothstep(arriving(boxes.anatomy), 0.1, 1);
+    const toWheel = smoothstep(arriving(boxes.cut), 0.15, 0.98);
     traveller.visible = toWheel < 1;
     if (cutting) cutting.wheel.tool.visible = !traveller.visible;
-    const pin = pinned(el.anatomy);
+    const pin = pinned(boxes.anatomy);
     explode = ease(explode, clamp(pin * 3.4, 0, 3) * (pin > 0.9 ? 1 - smoothstep(pin, 0.9, 1) : 1), 6);
     if (traveller.visible) {
-      const a = slotOf(el.hero);
-      const b = slotOf(el.anatomySlot);
+      const a = slotOf(boxes.hero);
+      const b = slotOf(boxes.anatomySlot);
       const heroScale = Math.min(a.h / 2.75, a.w / 2);
       const partScale = Math.min(b.h / 4.1, b.w / 2.6);
       const sway = Math.sin(t * 0.5) * 0.14;
       centre(traveller, {
         ...a, x: lerp(a.x, b.x, toAnatomy), y: lerp(a.y, b.y - explode * 0.12 * partScale, toAnatomy),
-      }, lerp(heroScale, partScale, toAnatomy) * (0.7 + 0.3 * landed),
+      }, lerp(heroScale, partScale, toAnatomy),
         lerp(0.2 + pointer.sy * 0.12, 0.2, toAnatomy),
-        lerp(-0.62 + sway + pointer.sx * 0.3 + (1 - landed) * 4.5, -0.55 + pointer.sx * 0.15 + pin * 0.35, toAnatomy) + Math.sin(toAnatomy * Math.PI) * 1.2,
+        lerp(-0.62 + sway + pointer.sx * 0.3, -0.55 + pointer.sx * 0.15 + pin * 0.35, toAnatomy) + Math.sin(toAnatomy * Math.PI) * 1.2,
         lerp(-0.42, 0, toAnatomy));
       shade('traveller', lerp(a.x, b.x, toAnatomy), lerp(a.y - heroScale * 1.4, b.y - partScale * 1.95, toAnatomy),
-        lerp(heroScale * 2.1, partScale * 2, toAnatomy) * landed * (1 - toWheel));
+        lerp(heroScale * 2.1, partScale * 2, toAnatomy) * (1 - toWheel));
       if (toWheel > 0 && cutting) {
         cutting.rig.updateMatrixWorld(true);
         cutting.wheel.slot.matrixWorld.decompose(rimPos, rimQuat, rimScale);
@@ -362,50 +329,51 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
       traveller.explode(clamp(explode - 0, 0, 1) * loose, clamp(explode - 1, 0, 1) * loose, clamp(explode - 2, 0, 1) * loose);
     }
     const step = clamp(Math.floor(pin * 3.4), 0, 2);
-    if (step !== lastStep) on.onAnatomyStep((lastStep = step));
+    if (step !== lastStep) emit({ type: 'step', step: (lastStep = step) });
 
     /* Labels follow their part */
     const labelsOn = toAnatomy > 0.97 && toWheel < 0.05;
-    const box = el.anatomySlot.getBoundingClientRect();
-    if (labelsOn) traveller.updateMatrixWorld(true);
-    for (const part of ['tip', 'braze', 'shank', 'screw'] as const) {
-      const label = el.labels[part];
-      // The screw is hidden inside the shank until it slides out
-      const shown = labelsOn && (part !== 'screw' || explode > 2.5);
-      label.classList.toggle('on', shown);
-      if (!shown) continue;
-      pos.copy(traveller.anchor(part)).applyMatrix4(traveller.matrixWorld).project(camera);
-      label.style.transform = `translate(${((pos.x + 1) / 2) * vw - box.left}px, ${((1 - pos.y) / 2) * vh - box.top}px)`;
+    const at: Partial<Record<Part, [number, number]>> = {};
+    if (labelsOn) {
+      traveller.updateMatrixWorld(true);
+      for (const part of ['tip', 'braze', 'shank', 'screw'] as const) {
+        // The screw is hidden inside the shank until it slides out
+        if (part === 'screw' && explode <= 2.5) continue;
+        pos.copy(traveller.anchor(part)).applyMatrix4(traveller.matrixWorld).project(camera);
+        at[part] = [((pos.x + 1) / 2) * vw - boxes.anatomySlot.left, ((1 - pos.y) / 2) * vh - boxes.anatomySlot.top];
+      }
     }
+    if (labelsOn || labelsShown) emit({ type: 'labels', at });
+    labelsShown = labelsOn;
 
     /* Products */
-    const place = <T extends THREE.Object3D>(key: Turnable, group: T | undefined, node: HTMLElement, spanW: number, spanH: number, draw: (s: Slot, scale: number, model: T) => void) => {
+    const place = <T extends THREE.Object3D>(key: Turnable, group: T | undefined, box: Box, spanW: number, spanH: number, draw: (s: Slot, scale: number, model: T) => void) => {
       if (!group) return;
-      const s = slotOf(node);
+      const s = slotOf(box);
       group.visible = s.visible;
       if (!s.visible) return;
       const k = Math.min(s.w / spanW, s.h / spanH);
       draw(s, k, group);
       shade(key, s.x, s.y - k * spanH * 0.49, k * spanW * 0.95);
     };
-    place('custom', custom, el.products.custom, 2, 2.9, (s, k, custom) => {
+    place('custom', custom, boxes.custom, 2, 2.9, (s, k, custom) => {
       const at = (t * 0.45) % morph.length;
       const i = Math.floor(at);
       custom.setProfile(blend(morph[i], morph[(i + 1) % morph.length], smoothstep(at - i, 0.55, 1)));
       centre(custom, s, k, 0.25 + turns.custom.sx, -0.5 + s.travel * 1.6 + pointer.sx * 0.2 + turns.custom.sy, -0.2);
     });
-    place('posalux', posalux, el.products.posalux, 4.4, 3.6, (s, k, posalux) => {
+    place('posalux', posalux, boxes.posalux, 4.4, 3.6, (s, k, posalux) => {
       posalux.position.set(s.x, s.y, 0);
       posalux.scale.setScalar(k);
       posalux.rotation.set(0.2 + turns.posalux.sx, s.travel * 0.9 + pointer.sx * 0.15 + turns.posalux.sy, 0);
     });
-    place('flywheel', flywheel, el.products.flywheel, 4.2, 4.2, (s, k, flywheel) => {
+    place('flywheel', flywheel, boxes.flywheel, 4.2, 4.2, (s, k, flywheel) => {
       flywheel.position.set(s.x, s.y, 0);
       flywheel.scale.setScalar(k);
       flywheel.rotation.set(-0.3 + turns.flywheel.sx, 0.6 - s.travel * 0.7 + pointer.sx * 0.15 + turns.flywheel.sy, 0);
       flywheel.rotor.rotation.z = -t * 1.1 - s.travel * 3;
     });
-    place('reshape', reshape?.group, el.products.reshape, 4.1, 3.6, (s, k, group) => {
+    place('reshape', reshape?.group, boxes.reshape, 4.1, 3.6, (s, k, group) => {
       if (!reshape) return;
       const { lap, worn } = reshape;
       group.position.set(s.x, s.y, 0);
@@ -419,7 +387,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     });
 
     /* Builder preview */
-    place('builder', built, el.builder, 2, 3, (s, k, built) => {
+    place('builder', built, boxes.builder, 2, 3, (s, k, built) => {
       if (builderNow.some((v, i) => Math.abs(v - builderTarget[i]) > 0.001)) {
         const q = still ? 1 : 1 - Math.exp(-9 * dt);
         builderNow = blend(builderNow, builderTarget, q);
@@ -428,7 +396,7 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
       centre(built, s, k, turns.builder.sx, turns.builder.sy, 0);
     });
 
-    place('badge', badge, el.contact, 3, 3, (s, k, badge) => {
+    place('badge', badge, boxes.contact, 3, 3, (s, k, badge) => {
       badge.position.set(s.x, s.y, 0);
       badge.scale.setScalar(k);
       badge.rotation.set(0.05 + pointer.sy * 0.2 + turns.badge.sx, Math.sin(t * 0.6) * 0.4 + s.travel * 1.6 + pointer.sx * 0.25 + turns.badge.sy, 0);
@@ -438,31 +406,36 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   };
 
   let started = false;
+  let began = 0;
   let last = performance.now();
   const tick = (now: number) => {
-    if (document.hidden) return;
+    if (view.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    frame(now / 1000, dt);
+    frame((now - began) / 1000, dt); // starts in the pose of the still picture it replaces
     if (started) return;
     started = true;
     performance.mark('first-3d-ready');
-    on.onFirstFrame();
+    emit({ type: 'first-frame' });
     buildRest().catch((error: unknown) => console.error('Some 3D models could not be built', error));
   };
   // Let the graphics card prepare the first tool's materials together, without blocking the page.
   const begin = () => {
-    last = performance.now();
+    began = last = performance.now();
     renderer.setAnimationLoop(tick);
   };
   renderer.compileAsync(scene, camera).then(begin, begin);
 
-  return {
-    setBuilderProfile: (p) => { builderTarget = p; },
-    turn: (model, dx, dy) => {
-      const h = turns[model];
-      h.y += dx;
-      h.x = clamp(h.x + dy, -1.1, 1.1);
-    },
+  return (command) => {
+    if (command.type === 'view') {
+      view = command.view;
+      resize();
+    } else if (command.type === 'profile') {
+      builderTarget = command.profile;
+    } else {
+      const h = turns[command.model];
+      h.y += command.dx;
+      h.x = clamp(h.x + command.dy, -1.1, 1.1);
+    }
   };
 }

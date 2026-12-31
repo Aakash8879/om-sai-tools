@@ -10,7 +10,8 @@
 - Product pages: the words are in `src/pages.ts`, the layout in `scripts/build-pages.ts`, which also writes the sitemap. `scripts/product-images.html` draws their pictures.
 - If the site gets its own domain, change the address in `src/pages.ts`, `index.html` and `public/robots.txt`.
 - The picture shown when the link is shared is `public/link-preview.jpg`; `scripts/link-preview.html` draws it.
-- 3D models are built in code in `src/models.ts`; how they move with the page is in `src/scene.ts`.
+- 3D models are built in code in `src/models.ts`; how they move with the page is in `src/scene.ts`. The scene runs in a background worker (`src/scene.worker.ts`); `src/stage.ts` connects it to the page, and runs it on the page where a worker cannot draw.
+- The first tool shows as a still picture until the live model is ready. If its pose, lights or shape change, redraw it with `scripts/hero-image.html`.
 
 Live site: https://om-sai-tools.vercel.app/ (deployed by Vercel). A copy is at https://aakash8879.github.io/om-sai-tools/ (published by `.github/workflows/pages.yml`, after the tests pass). Every push to `main` updates both.
 If the site moves to its own domain, change the canonical and `og:url` addresses in `index.html`.

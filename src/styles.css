@@ -68,6 +68,10 @@ nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decor
 /* Soft studio backdrop behind the tool */
 #top { background: radial-gradient(ellipse 46% 60% at 72% 50%, #4d2027, var(--oxide)); }
 #hero-slot { position: absolute; top: 9%; right: 3vw; width: 50vw; height: 88%; }
+/* Still picture of the tool, drawn at the size and pose the live model starts in */
+#hero-slot { container-type: size; }
+#hero-slot img { position: absolute; top: 50%; left: 50%; width: calc(4 * min(100cqh / 2.75, 50cqw)); height: auto; max-width: none; transform: translate(-50%, -50%); }
+.ready #hero-slot img { opacity: 0; transition: opacity 0s .2s; }
 .hero-text { position: absolute; left: var(--gutter); bottom: clamp(28px, 6vh, 72px); width: min(43vw, 660px); display: grid; gap: 20px; }
 .hero-text p:not(.actions) { font-size: 19px; line-height: 1.45; font-weight: 500; }
 

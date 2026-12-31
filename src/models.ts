@@ -4,11 +4,13 @@ import { DEPTH, HALF_WIDTH, NOTCH_Z, SAMPLES, SHOULDER_DROP, tipProfile } from '
 
 /* ---------- Textures drawn in code, so nothing has to be downloaded ---------- */
 
-function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = false) {
-  const canvas = document.createElement('canvas');
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+function canvasTexture(w: number, h: number, draw: (c: Pen) => void, srgb = false) {
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx: Pen | null = canvas.getContext('2d') as Pen | null;
   if (!ctx) throw new Error('2D canvas is unavailable');
   draw(ctx);
   const texture = new THREE.CanvasTexture(canvas);
@@ -409,7 +411,7 @@ export function lapWheel(m: Materials): THREE.Group {
 
 export function medallion(m: Materials): THREE.Group {
   const size = 1024;
-  const paint = (ground: string, metal: string, soft: number) => (c: CanvasRenderingContext2D) => {
+  const paint = (ground: string, metal: string, soft: number) => (c: Pen) => {
     c.fillStyle = ground;
     c.fillRect(0, 0, size, size);
     c.filter = soft ? `blur(${soft}px)` : 'none';

@@ -3,7 +3,8 @@ import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
 import { setUpMenu } from './menu';
 import { dimension, enquiryText, HALF_WIDTH, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
-import type { SceneHandle, Turnable } from './scene';
+import { startStage } from './stage';
+import type { Send, Turnable } from './stage-types';
 
 function $<T extends Element = HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -48,7 +49,7 @@ paintHeader();
 setUpMenu(header, $<HTMLButtonElement>('#menu'));
 
 /* Tool builder */
-let scene: SceneHandle | undefined;
+let scene: Send | undefined;
 const form = $<HTMLFormElement>('#builder');
 
 const isShape = (v: string): v is TipShape => ['v', 'flat', 'radius', 'concave'].includes(v);
@@ -80,7 +81,7 @@ const update = () => {
   $('#width-out').textContent = dimension(spec.widthMm);
 
   const profile = tipProfile(spec.shape, spec.angle);
-  scene?.setBuilderProfile(profile);
+  scene?.({ type: 'profile', profile });
 
   // Cross-section of the groove this tip leaves in the metal.
   const span = 60 + spec.widthMm * 9;
@@ -152,7 +153,7 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
   });
   node.addEventListener('pointermove', (e) => {
     if (!node.hasPointerCapture(e.pointerId)) return;
-    scene?.turn(model, (e.clientX - x) * 0.011, (e.clientY - y) * 0.008);
+    scene?.({ type: 'turn', model, dx: (e.clientX - x) * 0.011, dy: (e.clientY - y) * 0.008 });
     x = e.clientX;
     y = e.clientY;
   });
@@ -163,7 +164,7 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
     const move = step[e.key];
     if (!move) return;
     e.preventDefault();
-    scene?.turn(model, ...move);
+    scene?.({ type: 'turn', model, dx: move[0], dy: move[1] });
   });
 }
 
@@ -188,35 +189,27 @@ if (business.hasWhatsApp) {
   new IntersectionObserver(([entry]) => chat.classList.toggle('small', !entry.isIntersecting)).observe($('.hero-text'));
 }
 
-/* 3D is loaded after the page is readable; without WebGL the page stands on its own */
-async function start() {
-  try {
-    const { createScene } = await import('./scene');
-    const steps = [...document.querySelectorAll<HTMLElement>('#steps li')];
-    scene = createScene(
-      {
-        canvas: $<HTMLCanvasElement>('#stage'),
-        hero: $('#hero-slot'),
-        anatomy: $('#anatomy'), anatomySlot: $('#anatomy-slot'),
-        cut: $('#cut'), cutSlot: $('#cut-slot'),
-        products: {
-          custom: $('#p-custom'), posalux: $('#p-posalux'), flywheel: $('#p-flywheel'), reshape: $('#p-reshape'),
-        },
-        builder: $('#viewer'),
-        contact: $('#medallion'),
-        labels: { tip: $('#l-tip'), braze: $('#l-braze'), shank: $('#l-shank'), screw: $('#l-screw') },
-      },
-      {
-        onAnatomyStep: (n) => steps.forEach((li, i) => li.classList.toggle('active', i === n)),
-        onFacets: (n) => { $('#facets').textContent = String(n); },
-        onFinished: (finished) => $('#cut').classList.toggle('finished', finished),
-        onFirstFrame: () => document.documentElement.classList.add('ready'),
-      },
-    );
-    update();
-  } catch (error) {
-    console.error('3D scene could not start', error);
-    document.documentElement.classList.add('no-3d');
-  }
-}
-void start();
+/* Until the 3D is ready, and if it cannot run, the page shows a still picture of the first tool */
+const steps = [...document.querySelectorAll<HTMLElement>('#steps li')];
+scene = startStage(
+  {
+    canvas: $<HTMLCanvasElement>('#stage'),
+    boxes: {
+      hero: $('#hero-slot'),
+      anatomy: $('#anatomy'), anatomySlot: $('#anatomy-slot'),
+      cut: $('#cut'), cutSlot: $('#cut-slot'),
+      custom: $('#p-custom'), posalux: $('#p-posalux'), flywheel: $('#p-flywheel'), reshape: $('#p-reshape'),
+      builder: $('#viewer'), contact: $('#medallion'),
+    },
+    labels: { tip: $('#l-tip'), braze: $('#l-braze'), shank: $('#l-shank'), screw: $('#l-screw') },
+  },
+  (event) => {
+    switch (event.type) {
+      case 'first-frame': document.documentElement.classList.add('ready'); break;
+      case 'step': steps.forEach((li, i) => li.classList.toggle('active', i === event.step)); break;
+      case 'facets': $('#facets').textContent = String(event.count); break;
+      case 'finished': $('#cut').classList.toggle('finished', event.finished); break;
+    }
+  },
+);
+update();

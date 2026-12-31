@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Draws the still pictures of the first tool, shown until the live 3D model is ready.
+     Run npm run dev, open /scripts/hero-image.html and save both into public/images. The pose, lights and
+     size must match the first frame drawn by src/scene.ts. -->
+<meta charset="utf-8">
+<title>Hero images</title>
+<body style="background:#4d2027">
+<script type="module">
+import * as THREE from 'three';
+import { createMaterials, shadowMaterial, studioEnvironment, Tool } from '/src/models.ts';
+import { tipProfile } from '/src/tool-spec.ts';
+
+const SIZE = 900;
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.setPixelRatio(1);
+renderer.setSize(SIZE, SIZE);
+const scene = new THREE.Scene();
+scene.environment = studioEnvironment(renderer);
+scene.environmentRotation.y = -0.1;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-3, 5, 6);
+scene.add(sun);
+for (const [x, y, z, power] of [[-3.2, 2.6, 3.2, 70], [3.6, -0.6, 3.4, 45], [0.5, 3.2, 2.2, 30]]) {
+  const lamp = new THREE.PointLight(0xfff6ea, power);
+  lamp.position.set(x, y, z);
+  scene.add(lamp);
+}
+const tool = new Tool(createMaterials(), tipProfile('v', 100));
+const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadowMaterial());
+scene.add(tool, shade);
+const viewH = 2 * 14 * Math.tan((24 * Math.PI) / 360);
+
+// A typical window for each layout, and where the tool sits in it (pixels)
+for (const [name, vw, vh, cx, cy, scalePx] of [
+  ['hero', 1440, 820, 1440 * 0.72, 820 * 0.53, (820 * 0.88) / 2.75],
+  ['hero-phone', 390, 844, 195, 240, 125],
+]) {
+  const camera = new THREE.PerspectiveCamera(24, vw / vh, 0.1, 60);
+  camera.position.z = 14;
+  const span = 4 * scalePx;
+  camera.setViewOffset(vw, vh, cx - span / 2, cy - span / 2, span, span);
+  const u = viewH / vh;
+  const x = (cx - vw / 2) * u, y = (vh / 2 - cy) * u, s = scalePx * u;
+  tool.rotation.set(0.2, -0.62, -0.42);
+  tool.scale.setScalar(s);
+  tool.position.copy(new THREE.Vector3(0, 0.82 * s, 0).applyEuler(tool.rotation)).add(new THREE.Vector3(x, y, 0));
+  const k = 14.9 / 14;
+  shade.position.set(x * k, (y - s * 1.4) * k, -0.9);
+  shade.scale.set(s * 2.1, s * 2.1 * 0.17, 1);
+  renderer.render(scene, camera);
+  const img = new Image(450);
+  img.id = name;
+  const small = document.createElement('canvas');
+  small.width = small.height = name === 'hero' ? 900 : 720;
+  small.getContext('2d').drawImage(renderer.domElement, 0, 0, small.width, small.height);
+  img.src = small.toDataURL('image/webp', 0.82);
+  document.body.append(img);
+}
+document.title = 'ready';
+</script>
