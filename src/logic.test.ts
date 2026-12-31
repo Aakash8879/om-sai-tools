@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hoursInZone, openStatus } from './business';
+import { PRODUCT_PAGES } from './pages';
 import { blend, dimension, enquiryText, SAMPLES, tipProfile, type ToolSpec } from './tool-spec';
 
 const ist = (s: string) => openStatus(new Date(`${s}+05:30`));
@@ -51,5 +52,19 @@ describe('enquiryText', () => {
     expect(enquiryText(spec)).toContain('Country: Italy');
     expect(enquiryText(spec)).not.toMatch(/Notes|Machine|Company/);
     expect(enquiryText({ ...spec, shape: 'flat' })).not.toContain('°');
+  });
+});
+
+describe('product pages', () => {
+  const options = ['Custom PCD tool', 'Posalux diamond tool', 'Flywheel cutter'];
+  it.each(PRODUCT_PAGES.map((p) => [p.slug, p] as const))('%s fits search results and the quotation form', (_slug, p) => {
+    expect(p.title.length).toBeLessThanOrEqual(60);
+    expect(p.description.length).toBeLessThanOrEqual(160);
+    expect(p.description.length).toBeGreaterThan(110);
+    expect(options).toContain(p.product);
+    expect(['New tool', 'Modify an existing tool']).toContain(p.job);
+  });
+  it('have unique titles and descriptions', () => {
+    expect(new Set(PRODUCT_PAGES.flatMap((p) => [p.title, p.description])).size).toBe(PRODUCT_PAGES.length * 2);
   });
 });

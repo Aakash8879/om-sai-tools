@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://om-sai-tools.vercel.app/sitemap.xml

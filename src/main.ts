@@ -1,6 +1,7 @@
 import '@fontsource-variable/anek-latin/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
+import { setUpMenu } from './menu';
 import { dimension, enquiryText, HALF_WIDTH, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
 import type { SceneHandle, Turnable } from './scene';
 
@@ -44,22 +45,7 @@ const paintHeader = () => {
 addEventListener('scroll', paintHeader, { passive: true });
 paintHeader();
 
-/* Phone menu */
-const menu = $<HTMLButtonElement>('#menu');
-const setMenu = (open: boolean) => {
-  header.classList.toggle('open', open);
-  menu.setAttribute('aria-expanded', String(open));
-  menu.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
-};
-menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
-document.addEventListener('click', (e) => {
-  if (!(e.target instanceof Element) || !e.target.closest('#menu')) setMenu(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !header.classList.contains('open')) return;
-  setMenu(false);
-  menu.focus();
-});
+setUpMenu(header, $<HTMLButtonElement>('#menu'));
 
 /* Tool builder */
 let scene: SceneHandle | undefined;
@@ -124,14 +110,18 @@ const update = () => {
   $('#send').textContent = business.hasWhatsApp ? 'Send on WhatsApp' : 'Send as text message';
 };
 form.addEventListener('input', update);
-/* A product's own quote link fills in that product */
-for (const link of document.querySelectorAll<HTMLAnchorElement>('.ask')) {
-  link.addEventListener('click', () => {
-    $<HTMLSelectElement>('#product').value = link.dataset.product ?? '';
-    for (const radio of form.querySelectorAll<HTMLInputElement>('[name=job]')) radio.checked = radio.value === link.dataset.job;
-    update();
-  });
+/* A product's own quote link, here or on its page, fills in that product */
+const choose = (product: string, job: string) => {
+  const select = $<HTMLSelectElement>('#product');
+  if ([...select.options].some((o) => o.value === product)) select.value = product;
+  for (const radio of form.querySelectorAll<HTMLInputElement>('[name=job]')) if (radio.value === job) radio.checked = true;
+  update();
+};
+for (const link of document.querySelectorAll<HTMLAnchorElement>('.ask[data-product]')) {
+  link.addEventListener('click', () => choose(link.dataset.product ?? '', link.dataset.job ?? ''));
 }
+const asked = new URLSearchParams(location.search);
+if (asked.has('product')) choose(asked.get('product') ?? '', asked.get('job') ?? '');
 form.addEventListener('submit', (e) => e.preventDefault());
 update();
 

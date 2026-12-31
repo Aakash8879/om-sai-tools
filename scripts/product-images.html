@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Draws public/images/<slug>.webp for the product pages. Run npm run dev, open
+     /scripts/product-images.html and save each picture under the name shown below it. -->
+<meta charset="utf-8">
+<title>Product images</title>
+<div id="out"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createMaterials, Flywheel, posaluxSet, reshapeSet, shadowMaterial, studioEnvironment, Tool } from '/src/models.ts';
+import { tipProfile } from '/src/tool-spec.ts';
+
+const W = 1200, H = 900;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 60);
+camera.position.z = 14;
+const env = studioEnvironment(renderer);
+const mats = createMaterials();
+
+const custom = new Tool(mats, tipProfile('v', 100));
+custom.rotation.set(0.22, -0.55, -0.25);
+custom.scale.setScalar(1.75);
+custom.position.copy(new THREE.Vector3(0, 0.82 * 1.75, 0).applyEuler(custom.rotation)).setZ(0);
+const posalux = posaluxSet(mats);
+posalux.rotation.x = 0.2;
+posalux.scale.setScalar(1.35);
+const wheel = new Flywheel(mats, tipProfile('v', 130));
+wheel.rotation.set(-0.3, 0.5, 0);
+wheel.rotor.rotation.z = -2.2;
+wheel.scale.setScalar(1.2);
+const { group: reshape, worn } = reshapeSet(mats);
+worn.position.set(1.3, -0.64, 0.85);
+reshape.rotation.x = 0.42;
+reshape.scale.setScalar(1.3);
+
+for (const [slug, model, low, width] of [
+  ['custom-pcd-tools', custom, -2.45, 3.6], ['posalux-diamond-tools', posalux, -2.3, 5.6],
+  ['flywheel-cutters', wheel, -2.6, 4.4], ['diamond-tool-modification', reshape, -2.4, 5.6],
+]) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#eeecea');
+  scene.environment = env;
+  scene.environmentRotation.y = -0.1;
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(-3, 5, 6);
+  scene.add(sun);
+  for (const [x, y, z, power] of [[-3.2, 2.6, 3.2, 70], [3.6, -0.6, 3.4, 45], [0.5, 3.2, 2.2, 30]]) {
+    const lamp = new THREE.PointLight(0xfff6ea, power);
+    lamp.position.set(x, y, z);
+    scene.add(lamp);
+  }
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadowMaterial());
+  shade.position.set(0, low, -0.9);
+  shade.scale.set(width, width * 0.15, 1);
+  scene.add(shade, model);
+  renderer.render(scene, camera);
+  const img = new Image(480);
+  img.src = renderer.domElement.toDataURL('image/webp', 0.86);
+  img.id = slug;
+  document.getElementById('out').append(img, slug);
+}
+document.title = 'ready';
+</script>

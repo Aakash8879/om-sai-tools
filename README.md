@@ -7,6 +7,8 @@
 
 - Phone number, opening hours and the WhatsApp switch: `src/business.ts`. Hours, address and phone also appear in `index.html` (page text and search-engine data).
 - After changing the shank shape or the Hindi text, run `npm run assets` to rebuild `src/generated/`.
+- Product pages: the words are in `src/pages.ts`, the layout in `scripts/build-pages.ts`, which also writes the sitemap. `scripts/product-images.html` draws their pictures.
+- If the site gets its own domain, change the address in `src/pages.ts`, `index.html` and `public/robots.txt`.
 - The picture shown when the link is shared is `public/link-preview.jpg`; `scripts/link-preview.html` draws it.
 - 3D models are built in code in `src/models.ts`; how they move with the page is in `src/scene.ts`.
 

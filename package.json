@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5199 --strictPort",
-    "build": "tsc && vite build",
+    "pages": "node scripts/build-pages.ts",
+    "dev": "npm run pages && vite --port 5199 --strictPort",
+    "build": "tsc && npm run pages && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "assets": "node scripts/build-shank.ts && node scripts/build-fonts.mjs"

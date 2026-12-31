@@ -474,3 +474,27 @@ export function medallion(m: Materials): THREE.Group {
   }
   return g;
 }
+
+/* ---------- Product groups, shared by the page and its still pictures ---------- */
+
+export const posaluxSet = (mats: Materials) => {
+  const group = new THREE.Group();
+  [tipProfile('v', 130), tipProfile('radius'), tipProfile('v', 75)].forEach((profile, i) => {
+    const t = new Tool(mats, profile);
+    t.position.set((i - 1) * 1.35, 0.8 + (i === 1 ? 0.35 : 0), i === 1 ? 0.5 : 0);
+    t.rotation.set(0, -0.35, (1 - i) * 0.16);
+    group.add(t);
+  });
+  return group;
+};
+
+export const reshapeSet = (mats: Materials) => {
+  const group = new THREE.Group();
+  const lap = lapWheel(mats);
+  lap.position.y = -1.1;
+  const worn = new Tool(mats);
+  worn.scale.setScalar(0.85);
+  worn.rotation.set(Math.PI, 0.5, 0);
+  group.add(lap, worn);
+  return { group, lap, worn };
+};

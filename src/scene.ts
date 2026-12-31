@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  Bangle, BANGLE_RADIUS, createMaterials, FACETS, Flywheel, lapWheel, medallion, shadowMaterial, sparkleTexture, studioEnvironment, Tool, WHEEL,
+  Bangle, BANGLE_RADIUS, createMaterials, FACETS, Flywheel, medallion, posaluxSet, reshapeSet, shadowMaterial, sparkleTexture, studioEnvironment, Tool, WHEEL,
 } from './models';
 import { blend, tipProfile } from './tool-spec';
 
@@ -132,32 +132,12 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     rig.add(wheel, mount, chipMesh);
     return { rig, wheel, home: wheel.position.clone(), mount, seat, bangle, sparkles, chipMesh, chips, contactPoint };
   };
-  const buildPosalux = () => {
-    const group = new THREE.Group();
-    [tipProfile('v', 130), tipProfile('radius'), tipProfile('v', 75)].forEach((profile, i) => {
-      const t = new Tool(mats, profile);
-      t.position.set((i - 1) * 1.35, 0.8 + (i === 1 ? 0.35 : 0), i === 1 ? 0.5 : 0);
-      t.rotation.set(0, -0.35, (1 - i) * 0.16);
-      group.add(t);
-    });
-    return group;
-  };
-  const buildReshape = () => {
-    const group = new THREE.Group();
-    const lap = lapWheel(mats);
-    lap.position.y = -1.1;
-    const worn = new Tool(mats);
-    worn.scale.setScalar(0.85);
-    worn.rotation.set(Math.PI, 0.5, 0);
-    group.add(lap, worn);
-    return { group, lap, worn };
-  };
 
   let cutting: ReturnType<typeof buildCutting> | undefined;
   let custom: Tool | undefined;
   let posalux: THREE.Group | undefined;
   let flywheel: Flywheel | undefined;
-  let reshape: ReturnType<typeof buildReshape> | undefined;
+  let reshape: ReturnType<typeof reshapeSet> | undefined;
   let built: Tool | undefined;
   let badge: THREE.Group | undefined;
 
@@ -175,13 +155,13 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     const c = new Tool(mats);
     await enter(c);
     custom = c;
-    const p = buildPosalux();
+    const p = posaluxSet(mats);
     await enter(p);
     posalux = p;
     const f = new Flywheel(mats, tipProfile('v', 130));
     await enter(f);
     flywheel = f;
-    const r = buildReshape();
+    const r = reshapeSet(mats);
     await enter(r.group);
     reshape = r;
     const t = new Tool(mats);

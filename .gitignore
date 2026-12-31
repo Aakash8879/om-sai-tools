@@ -4,3 +4,10 @@ dist
 
 .vercel
 .env*
+
+# Written by scripts/build-pages.ts
+/posalux-diamond-tools/
+/custom-pcd-tools/
+/flywheel-cutters/
+/diamond-tool-modification/
+/public/sitemap.xml
