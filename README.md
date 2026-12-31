@@ -1,0 +1,12 @@
+# Om Sai Tools website
+
+    npm install
+    npm run dev      # http://localhost:5199
+    npm test
+    npm run build    # static site in dist/, ready for any web host
+
+- Phone number, opening hours and the WhatsApp switch: `src/business.ts`. Hours, address and phone also appear in `index.html` (page text and search-engine data).
+- 3D models are built in code in `src/models.ts`; how they move with the page is in `src/scene.ts`.
+
+Live site: https://aakash8879.github.io/om-sai-tools/ (the `gh-pages` branch holds the contents of `dist/`).
+If the site moves to its own domain, change the canonical and `og:url` addresses in `index.html`.
