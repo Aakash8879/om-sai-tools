@@ -302,6 +302,8 @@ function band(around: number, across: number, faceted: boolean): THREE.BufferGeo
 
 export class Bangle extends THREE.Group {
   private readonly progress = { value: 0 };
+  /** A spread of facets that can flash when they catch the light. */
+  readonly glints: Array<{ point: THREE.Vector3; normal: THREE.Vector3 }> = [];
 
   constructor(m: Materials) {
     super();
@@ -324,8 +326,16 @@ export class Bangle extends THREE.Group {
       mat.customProgramCacheKey = () => `bangle-${keepCut}`;
       return mat;
     };
+    const cut = band(FACETS, 6, true);
+    const outer = FACETS * 6 * 2; // the first triangles are the outer, faceted skin
+    const at = (i: number) => new THREE.Vector3().fromBufferAttribute(cut.attributes.position, cut.index?.getX(i) ?? i);
+    for (let f = 5; f < outer; f += 17) {
+      const triangle = new THREE.Triangle(at(f * 3), at(f * 3 + 1), at(f * 3 + 2));
+      const normal = triangle.getNormal(new THREE.Vector3());
+      this.glints.push({ point: triangle.getMidpoint(new THREE.Vector3()).addScaledVector(normal, 0.03), normal });
+    }
     this.add(
-      new THREE.Mesh(band(FACETS, 6, true), clip(m.cutGold, true)),
+      new THREE.Mesh(cut, clip(m.cutGold, true)),
       new THREE.Mesh(band(240, 12, false), clip(m.gold, false)),
     );
   }
@@ -334,6 +344,43 @@ export class Bangle extends THREE.Group {
     this.progress.value = p >= 1 ? 1.01 : p;
   }
 }
+
+/* ---------- Soft shadow and sparkle, both drawn once and shared ---------- */
+
+export function shadowMaterial(): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, opacity: 0.42,
+    map: canvasTexture(256, 256, (c) => {
+      const g = c.createRadialGradient(128, 128, 0, 128, 128, 126);
+      g.addColorStop(0, 'rgba(18,5,8,1)');
+      g.addColorStop(0.45, 'rgba(18,5,8,.5)');
+      g.addColorStop(1, 'rgba(18,5,8,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 256);
+    }, true),
+  });
+}
+
+export const sparkleTexture = (): THREE.Texture =>
+  canvasTexture(128, 128, (c) => {
+    c.translate(64, 64);
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 30);
+    glow.addColorStop(0, 'rgba(255,255,255,1)');
+    glow.addColorStop(0.25, 'rgba(255,236,190,.55)');
+    glow.addColorStop(1, 'rgba(255,220,150,0)');
+    c.fillStyle = glow;
+    c.fillRect(-64, -64, 128, 128);
+    c.fillStyle = '#fff';
+    for (const [long, wide] of [[62, 2.6], [2.6, 62]]) {
+      c.beginPath();
+      c.moveTo(0, -long);
+      c.quadraticCurveTo(0, 0, wide, 0);
+      c.quadraticCurveTo(0, 0, 0, long);
+      c.quadraticCurveTo(0, 0, -wide, 0);
+      c.quadraticCurveTo(0, 0, 0, -long);
+      c.fill();
+    }
+  }, true);
 
 /* ---------- Polishing wheel, from the shop's workshop photo ---------- */
 

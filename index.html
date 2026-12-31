@@ -7,6 +7,14 @@
 <meta name="description" content="Manufacturer of custom PCD diamond tools, Posalux diamond tools and flywheel cutters for jewellery production. Mumbai, India. Established 2006. Enquiries from India and overseas.">
 <meta name="theme-color" content="#2c0f14">
 <link rel="canonical" href="https://om-sai-tools.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Om Sai Tools">
+<meta property="og:image" content="https://om-sai-tools.vercel.app/link-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A steel and diamond cutting tool beside the name Om Sai Tools">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://om-sai-tools.vercel.app/">
 <meta property="og:title" content="Om Sai Tools, Mumbai, India">
 <meta property="og:description" content="Custom PCD diamond tools, Posalux diamond tools and flywheel cutters. Established 2006.">
@@ -68,29 +76,30 @@
       <div class="copy">
         <h2>One revolution, one bright facet</h2>
         <p>Mounted in a flywheel, the diamond tip meets the gold once per revolution and leaves a clean, flat face. The bangle is indexed between cuts, and the pattern builds around the band.</p>
-        <p class="count"><strong id="facets">0</strong><span>of 72 facets cut on this bangle. Scroll to keep cutting.</span></p>
+        <p class="count"><strong id="facets">0</strong><span class="cutting">of 72 facets cut on this bangle. Scroll to keep cutting.</span><span class="done">facets cut. Drag the finished bangle to turn it in the light.</span></p>
       </div>
-      <div id="cut-slot"></div>
+      <div id="cut-slot" data-turn="bangle" tabindex="0" role="img" aria-label="3D model: a flywheel cutter faceting a gold bangle. Once finished, drag or use the arrow keys to turn the bangle."></div>
     </div>
   </section>
 
   <section id="products" class="steel" data-field="steel">
     <div class="wrap">
       <h2>Products</h2>
+      <p class="lead turn-hint">Drag any tool to turn it.</p>
       <article>
-        <div class="slot" id="p-custom"></div>
+        <div class="slot" id="p-custom" data-turn="custom" tabindex="0" role="img" aria-label="3D model: a custom PCD tool. Drag, or use the arrow keys, to turn it."></div>
         <div><h3>Custom PCD tools</h3><p>Send a drawing, a sample tool or the finished pattern you need. The diamond is profiled to match: V point, flat, radius or concave.</p></div>
       </article>
       <article>
-        <div class="slot" id="p-posalux"></div>
+        <div class="slot" id="p-posalux" data-turn="posalux" tabindex="0" role="img" aria-label="3D model: three Posalux diamond tools. Drag, or use the arrow keys, to turn it."></div>
         <div><h3>Posalux diamond tools</h3><p>Diamond tools for Posalux-type faceting machines, the kind used on bangles, chains and rings.</p></div>
       </article>
       <article>
-        <div class="slot" id="p-flywheel"></div>
+        <div class="slot" id="p-flywheel" data-turn="flywheel" tabindex="0" role="img" aria-label="3D model: a flywheel cutter. Drag, or use the arrow keys, to turn it."></div>
         <div><h3>Flywheel cutters</h3><p>Rim-mounted cutters that take one fast, shallow cut per revolution to produce a mirror-bright face.</p></div>
       </article>
       <article>
-        <div class="slot" id="p-reshape"></div>
+        <div class="slot" id="p-reshape" data-turn="reshape" tabindex="0" role="img" aria-label="3D model: a diamond tool being reground on a polishing wheel. Drag, or use the arrow keys, to turn it."></div>
         <div><h3>Tool modification</h3><p>Existing diamond tools can be reprofiled. The tip is ground again on the wheel to the edge geometry you specify.</p></div>
       </article>
     </div>
@@ -102,7 +111,7 @@
       <p class="lead">Specify the tip and preview it on the shank. Your selections are written up as a formal enquiry, ready to send.</p>
       <div class="bench">
         <div class="preview">
-          <div id="viewer" tabindex="0" role="img" aria-label="3D preview of your tool. Drag, or use the arrow keys, to turn it."></div>
+          <div id="viewer" data-turn="builder" tabindex="0" role="img" aria-label="3D preview of your tool. Drag, or use the arrow keys, to turn it."></div>
           <p class="hint">Drag to turn the tool</p>
           <figure>
             <svg id="groove-svg" viewBox="0 0 320 130" role="img" aria-label="Cross-section of the groove this tip cuts"><path id="groove"/><path id="groove-width"/></svg>
@@ -153,7 +162,7 @@
 
   <section id="visit" class="oxide" data-field="oxide">
     <div class="wrap visit">
-      <div id="medallion"></div>
+      <div id="medallion" data-turn="badge"></div>
       <div>
         <h2>Contact the workshop</h2>
         <p id="status" role="status"></p>
@@ -169,6 +178,7 @@
     <footer><span><b>Om Sai Tools</b> <span lang="hi">ओम साई टूल्स</span></span><span>Precision diamond cutting, established 2006</span><span>3D models are illustrations.</span></footer>
   </section>
 </main>
+<a id="chat" href="https://wa.me/919892990611" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8.2 10.3h7.6M8.2 13.7h4.8"/></svg>WhatsApp</a>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

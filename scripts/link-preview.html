@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Draws public/link-preview.jpg, the picture shown when the site is shared.
+     Run npm run dev, open /scripts/link-preview.html and save the image as public/link-preview.jpg. -->
+<meta charset="utf-8">
+<title>Link preview image</title>
+<img id="out" alt="Link preview" style="max-width:100%">
+<script type="module">
+import '@fontsource-variable/anek-latin/wdth.css';
+import * as THREE from 'three';
+import { createMaterials, studioEnvironment, Tool } from '/src/models.ts';
+import { tipProfile } from '/src/tool-spec.ts';
+
+const W = 1200, H = 630;
+await document.fonts.load("700 80px 'Anek Latin Variable'", 'Om');
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+const scene = new THREE.Scene();
+scene.environment = studioEnvironment(renderer);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-3, 5, 6);
+scene.add(sun);
+for (const [x, y, z, power] of [[-1.2, 2.6, 3.2, 70], [4.6, -0.6, 3.4, 45]]) {
+  const lamp = new THREE.PointLight(0xfff6ea, power);
+  lamp.position.set(x, y, z);
+  scene.add(lamp);
+}
+const camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 60);
+camera.position.z = 14;
+const tool = new Tool(createMaterials(), tipProfile('v', 100));
+tool.rotation.set(0.2, -0.62, -0.42);
+tool.scale.setScalar(1.95);
+const lift = new THREE.Vector3(0, 0.82 * 1.95, 0).applyEuler(tool.rotation);
+tool.position.set(3.1 + lift.x, lift.y, 0);
+scene.add(tool);
+renderer.render(scene, camera);
+
+const canvas = document.createElement('canvas');
+canvas.width = W;
+canvas.height = H;
+const c = canvas.getContext('2d');
+c.fillStyle = '#2c0f14';
+c.fillRect(0, 0, W, H);
+c.drawImage(renderer.domElement, 0, 0, W, H);
+const line = (text, y, font, color) => { c.font = font; c.fillStyle = color; c.fillText(text, 72, y); };
+line('Om Sai Tools', 208, "700 92px 'Anek Latin Variable'", '#f7a81b');
+line('Precision diamond tools,', 306, "600 50px 'Anek Latin Variable'", '#fff');
+line('made to your drawing', 366, "600 50px 'Anek Latin Variable'", '#fff');
+line('Mumbai, India. Since 2006', 470, "500 34px 'Anek Latin Variable'", '#e6d5d0');
+document.getElementById('out').src = canvas.toDataURL('image/jpeg', 0.88);
+document.title = 'ready';
+</script>

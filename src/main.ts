@@ -2,7 +2,7 @@ import '@fontsource-variable/anek-latin/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
 import { dimension, enquiryText, HALF_WIDTH, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
-import type { SceneHandle } from './scene';
+import type { SceneHandle, Turnable } from './scene';
 
 function $<T extends Element = HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -115,20 +115,36 @@ $('#copy').addEventListener('click', async () => {
   }
 });
 
-const viewer = $('#viewer');
-viewer.addEventListener('pointerdown', (e) => viewer.setPointerCapture(e.pointerId));
-viewer.addEventListener('pointermove', (e) => {
-  if (viewer.hasPointerCapture(e.pointerId)) scene?.turnBuilder(e.movementX * 0.011, e.movementY * 0.008);
-});
-viewer.addEventListener('keydown', (e) => {
-  const step: Record<string, [number, number]> = {
-    ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2],
-  };
-  const move = step[e.key];
-  if (!move) return;
-  e.preventDefault();
-  scene?.turnBuilder(...move);
-});
+/* Any model marked data-turn can be turned by dragging, or with the arrow keys */
+const turnable = (v: string | undefined): v is Turnable =>
+  ['builder', 'bangle', 'custom', 'posalux', 'flywheel', 'reshape', 'badge'].includes(v ?? '');
+
+for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
+  const model = node.dataset.turn;
+  if (!turnable(model)) continue;
+  node.addEventListener('pointerdown', (e) => node.setPointerCapture(e.pointerId));
+  node.addEventListener('pointermove', (e) => {
+    if (node.hasPointerCapture(e.pointerId)) scene?.turn(model, e.movementX * 0.011, e.movementY * 0.008);
+  });
+  node.addEventListener('keydown', (e) => {
+    const step: Record<string, [number, number]> = {
+      ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2],
+    };
+    const move = step[e.key];
+    if (!move) return;
+    e.preventDefault();
+    scene?.turn(model, ...move);
+  });
+}
+
+/* Floating WhatsApp button on phones; it steps aside while the quotation form is in view */
+const chat = $<HTMLAnchorElement>('#chat');
+if (business.hasWhatsApp) {
+  chat.href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent('Hello Om Sai Tools, I would like a quotation for a diamond tool.')}`;
+  chat.hidden = false;
+  const formInView = new IntersectionObserver(([entry]) => chat.classList.toggle('away', entry.isIntersecting));
+  formInView.observe(form);
+}
 
 /* 3D is loaded after the page is readable; without WebGL the page stands on its own */
 async function start() {
@@ -144,13 +160,14 @@ async function start() {
         products: {
           custom: $('#p-custom'), posalux: $('#p-posalux'), flywheel: $('#p-flywheel'), reshape: $('#p-reshape'),
         },
-        builder: viewer,
+        builder: $('#viewer'),
         contact: $('#medallion'),
         labels: { tip: $('#l-tip'), braze: $('#l-braze'), shank: $('#l-shank'), screw: $('#l-screw') },
       },
       {
         onAnatomyStep: (n) => steps.forEach((li, i) => li.classList.toggle('active', i === n)),
         onFacets: (n) => { $('#facets').textContent = String(n); },
+        onFinished: (finished) => $('#cut').classList.toggle('finished', finished),
         onFirstFrame: () => document.documentElement.classList.add('ready'),
       },
     );

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import {
-  Bangle, BANGLE_RADIUS, createMaterials, FACETS, Flywheel, lapWheel, medallion, studioEnvironment, Tool, WHEEL,
+  Bangle, BANGLE_RADIUS, createMaterials, FACETS, Flywheel, lapWheel, medallion, shadowMaterial, sparkleTexture, studioEnvironment, Tool, WHEEL,
 } from './models';
 import { blend, tipProfile } from './tool-spec';
+
+export type Turnable = 'builder' | 'bangle' | 'custom' | 'posalux' | 'flywheel' | 'reshape' | 'badge';
 
 export interface SceneElements {
   canvas: HTMLCanvasElement;
@@ -19,12 +21,15 @@ export interface SceneElements {
 export interface SceneCallbacks {
   onAnatomyStep(step: number): void;
   onFacets(count: number): void;
+  /** The last facet is cut and the finished bangle is on show. */
+  onFinished(finished: boolean): void;
   /** The first tool is on screen; the other models follow in the background. */
   onFirstFrame(): void;
 }
 export interface SceneHandle {
   setBuilderProfile(profile: number[]): void;
-  turnBuilder(dx: number, dy: number): void;
+  /** Turns one model by hand, in radians. */
+  turn(model: Turnable, dx: number, dy: number): void;
 }
 
 const TAU = Math.PI * 2;
@@ -44,10 +49,12 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-3, 5, 6);
   scene.add(sun);
+  const lamps: THREE.PointLight[] = [];
   // Close lights put a soft falloff across flat steel, which an environment map alone cannot.
   for (const [x, y, z, power] of [[-3.2, 2.6, 3.2, 70], [3.6, -0.6, 3.4, 45], [0.5, 3.2, 2.2, 30]]) {
     const lamp = new THREE.PointLight(0xfff6ea, power);
     lamp.position.set(x, y, z);
+    lamps.push(lamp);
     scene.add(lamp);
   }
 
@@ -103,14 +110,26 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     const reach = WHEEL.tipRadius + BANGLE_RADIUS - 0.06;
     const half = new THREE.Vector3(-Math.cos(CONTACT), -Math.sin(CONTACT), 0).multiplyScalar(reach / 2);
     wheel.position.copy(half).negate();
-    bangle.position.copy(half);
-    bangle.position.z = 0.32;
+    const mount = new THREE.Group(); // turns the finished bangle on show
+    const seat = half.clone().setZ(0.32);
+    mount.position.copy(seat);
+    mount.add(bangle);
     const chipMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.035), mats.gold, CHIPS);
     chipMesh.frustumCulled = false;
     const chips = Array.from({ length: CHIPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }));
-    const contactPoint = new THREE.Vector3(Math.cos(CONTACT), Math.sin(CONTACT), 0).multiplyScalar(BANGLE_RADIUS).add(bangle.position);
-    rig.add(wheel, bangle, chipMesh);
-    return { rig, wheel, bangle, chipMesh, chips, contactPoint };
+    const contactPoint = new THREE.Vector3(Math.cos(CONTACT), Math.sin(CONTACT), 0).multiplyScalar(BANGLE_RADIUS).add(seat);
+    const star = sparkleTexture();
+    const sparkles = bangle.glints.map(({ point, normal }) => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: star, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      }));
+      sprite.position.copy(point);
+      sprite.visible = false;
+      bangle.add(sprite);
+      return { sprite, normal };
+    });
+    rig.add(wheel, mount, chipMesh);
+    return { rig, wheel, home: wheel.position.clone(), mount, seat, bangle, sparkles, chipMesh, chips, contactPoint };
   };
   const buildPosalux = () => {
     const group = new THREE.Group();
@@ -186,7 +205,31 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     pointer.y = (e.clientY / vh) * 2 - 1;
   }, { passive: true });
 
-  const turn = { x: 0.12, y: -0.55, sx: 0.12, sy: -0.55 };
+  /** How far each model has been turned by hand: target, and the smoothed value drawn. */
+  const hand = (x = 0, y = 0) => ({ x, y, sx: x, sy: y });
+  const turns: Record<Turnable, ReturnType<typeof hand>> = {
+    builder: hand(0.12, -0.55), bangle: hand(), custom: hand(), posalux: hand(), flywheel: hand(), reshape: hand(), badge: hand(),
+  };
+  let showTurn = 0;
+  let lastFinished = false;
+
+  const shadowMat = shadowMaterial();
+  const shadowShape = new THREE.PlaneGeometry(1, 1);
+  const shadows = new Map<string, THREE.Mesh>();
+  /** A soft pool of shade under a model, so it sits in the section instead of floating. */
+  const shade = (key: string, x: number, y: number, width: number) => {
+    let mesh = shadows.get(key);
+    if (!mesh) {
+      mesh = new THREE.Mesh(shadowShape, shadowMat);
+      scene.add(mesh);
+      shadows.set(key, mesh);
+    }
+    mesh.visible = width > 0.01;
+    const behind = 0.9;
+    const k = (camera.position.z + behind) / camera.position.z; // cancel the shift from sitting further back
+    mesh.position.set(x * k, y * k, -behind);
+    mesh.scale.set(width, width * 0.17, 1);
+  };
   let builderTarget = tipProfile('v', 90);
   let builderNow = builderTarget;
   let explode = 0;
@@ -204,6 +247,10 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
   const euler = new THREE.Euler();
   const offset = new THREE.Vector3();
   const dummy = new THREE.Object3D();
+  const facing = new THREE.Vector3();
+  /** Directions a facet must face to flash: one per studio light, so a few always sparkle as the bangle turns. */
+  const glintDirections = [[-0.8, 0.35, 0.5], [-0.35, 0.65, 0.7], [-0.2, 0.05, 1], [0.35, 0.6, 0.7], [0.8, 0.3, 0.5]]
+    .map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize());
 
   /** Places a tool so that its middle, not its origin, sits on the slot. */
   const centre = (tool: THREE.Object3D, s: Slot, scale: number, rx: number, ry: number, rz: number) => {
@@ -225,26 +272,59 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     pointer.sy = ease(pointer.sy, still ? 0 : pointer.y, 4);
     intro = Math.min(1, intro + dt / 1.2);
     const landed = 1 - (1 - intro) ** 4;
+    for (const h of Object.values(turns)) {
+      h.sx = ease(h.sx, h.x, 8);
+      h.sy = ease(h.sy, h.y, 8);
+    }
+    for (const mesh of shadows.values()) mesh.visible = false;
+
+    /* The studio drifts slowly around the models, so highlights travel across the metal */
+    scene.environmentRotation.y = Math.sin(t * 0.35) * 0.14 - 0.1 + pointer.sx * 0.06;
+    lamps[0].position.x = -3.2 + Math.sin(t * 0.6) * 1.2;
 
     /* Cutting rig */
     const cutSlot = slotOf(el.cutSlot);
     const cutPin = pinned(el.cut);
     if (cutting) cutting.rig.visible = cutSlot.visible;
     if (cutting && cutSlot.visible) {
-      const { rig, wheel, bangle, chipMesh, chips, contactPoint } = cutting;
+      const { rig, wheel, home, mount, seat, bangle, sparkles, chipMesh, chips, contactPoint } = cutting;
+      const show = smoothstep(cutPin, 0.76, 0.92); // the finale: wheel leaves, bangle takes the stage
       const fit = Math.min(cutSlot.w / 5.4, cutSlot.h / 5.5);
       rig.position.set(cutSlot.x, cutSlot.y, 0);
-      rig.scale.setScalar(fit);
+      rig.scale.setScalar(fit * lerp(1, 1.45, show));
       rig.rotation.set(0.3 + pointer.sy * 0.08, -0.5 + pointer.sx * 0.12, 0);
-      const running = cutPin > 0.04 && cutPin < 0.97;
+      const running = cutPin > 0.04 && cutPin < 0.74;
       if (running && !still) spin -= dt * 13;
       else spin = ease(spin, Math.round(spin / TAU) * TAU, 7);
       wheel.rotor.rotation.z = spin;
-      cutAmount = ease(cutAmount, smoothstep(cutPin, 0.06, 0.94) === 1 ? 1 : clamp((cutPin - 0.06) / 0.88, 0, 1), 7);
+      cutAmount = ease(cutAmount, clamp((cutPin - 0.05) / 0.67, 0, 1), 7);
       const facets = Math.round(cutAmount * FACETS);
       bangle.setCut(facets / FACETS);
       bangle.rotation.z = CONTACT - cutAmount * TAU;
       if (facets !== lastFacets) on.onFacets((lastFacets = facets));
+
+      wheel.visible = show < 1;
+      wheel.position.set(home.x - show * 4.5, home.y + show * 4.5, home.z);
+      mount.position.copy(seat).multiplyScalar(1 - show);
+      showTurn = show > 0 ? showTurn + (still ? 0 : dt * 0.5) : 0;
+      mount.rotation.set(show * (0.25 + turns.bangle.sx), show * (0.75 + showTurn + turns.bangle.sy), 0);
+      const finished = show > 0.5 && facets === FACETS;
+      if (finished !== lastFinished) on.onFinished((lastFinished = finished));
+      if (show > 0) shade('bangle', cutSlot.x, cutSlot.y - fit * 2.45, fit * 4.2 * show);
+
+      // Facets flash as they turn through the light, the way cut gold does.
+      rig.updateMatrixWorld(true);
+      for (const { sprite, normal } of sparkles) {
+        let flash = 0;
+        if (show > 0.3) {
+          facing.copy(normal).transformDirection(bangle.matrixWorld);
+          for (const light of glintDirections) flash = Math.max(flash, facing.dot(light));
+          flash **= 90;
+        }
+        sprite.visible = flash > 0.03;
+        sprite.material.opacity = Math.min(1, flash * 1.4) * show;
+        sprite.scale.setScalar(0.25 + flash * 0.65);
+      }
 
       let spawn = running && !still ? 3 : 0;
       chips.forEach((c, i) => {
@@ -285,6 +365,8 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
         lerp(0.2 + pointer.sy * 0.12, 0.2, toAnatomy),
         lerp(-0.62 + sway + pointer.sx * 0.3 + (1 - landed) * 4.5, -0.55 + pointer.sx * 0.15 + pin * 0.35, toAnatomy) + Math.sin(toAnatomy * Math.PI) * 1.2,
         lerp(-0.42, 0, toAnatomy));
+      shade('traveller', lerp(a.x, b.x, toAnatomy), lerp(a.y - heroScale * 1.4, b.y - partScale * 1.95, toAnatomy),
+        lerp(heroScale * 2.1, partScale * 2, toAnatomy) * landed * (1 - toWheel));
       if (toWheel > 0 && cutting) {
         cutting.rig.updateMatrixWorld(true);
         cutting.wheel.slot.matrixWorld.decompose(rimPos, rimQuat, rimScale);
@@ -314,35 +396,38 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     }
 
     /* Products */
-    const place = <T extends THREE.Object3D>(group: T | undefined, node: HTMLElement, spanW: number, spanH: number, draw: (s: Slot, scale: number, model: T) => void) => {
+    const place = <T extends THREE.Object3D>(key: Turnable, group: T | undefined, node: HTMLElement, spanW: number, spanH: number, draw: (s: Slot, scale: number, model: T) => void) => {
       if (!group) return;
       const s = slotOf(node);
       group.visible = s.visible;
-      if (s.visible) draw(s, Math.min(s.w / spanW, s.h / spanH), group);
+      if (!s.visible) return;
+      const k = Math.min(s.w / spanW, s.h / spanH);
+      draw(s, k, group);
+      shade(key, s.x, s.y - k * spanH * 0.49, k * spanW * 0.95);
     };
-    place(custom, el.products.custom, 2, 2.9, (s, k, custom) => {
+    place('custom', custom, el.products.custom, 2, 2.9, (s, k, custom) => {
       const at = (t * 0.45) % morph.length;
       const i = Math.floor(at);
       custom.setProfile(blend(morph[i], morph[(i + 1) % morph.length], smoothstep(at - i, 0.55, 1)));
-      centre(custom, s, k, 0.25, -0.5 + s.travel * 1.6 + pointer.sx * 0.2, -0.2);
+      centre(custom, s, k, 0.25 + turns.custom.sx, -0.5 + s.travel * 1.6 + pointer.sx * 0.2 + turns.custom.sy, -0.2);
     });
-    place(posalux, el.products.posalux, 4.4, 3.6, (s, k, posalux) => {
+    place('posalux', posalux, el.products.posalux, 4.4, 3.6, (s, k, posalux) => {
       posalux.position.set(s.x, s.y, 0);
       posalux.scale.setScalar(k);
-      posalux.rotation.set(0.2, s.travel * 0.9 + pointer.sx * 0.15, 0);
+      posalux.rotation.set(0.2 + turns.posalux.sx, s.travel * 0.9 + pointer.sx * 0.15 + turns.posalux.sy, 0);
     });
-    place(flywheel, el.products.flywheel, 4.2, 4.2, (s, k, flywheel) => {
+    place('flywheel', flywheel, el.products.flywheel, 4.2, 4.2, (s, k, flywheel) => {
       flywheel.position.set(s.x, s.y, 0);
       flywheel.scale.setScalar(k);
-      flywheel.rotation.set(-0.3, 0.6 - s.travel * 0.7 + pointer.sx * 0.15, 0);
+      flywheel.rotation.set(-0.3 + turns.flywheel.sx, 0.6 - s.travel * 0.7 + pointer.sx * 0.15 + turns.flywheel.sy, 0);
       flywheel.rotor.rotation.z = -t * 1.1 - s.travel * 3;
     });
-    place(reshape?.group, el.products.reshape, 4.1, 3.6, (s, k, group) => {
+    place('reshape', reshape?.group, el.products.reshape, 4.1, 3.6, (s, k, group) => {
       if (!reshape) return;
       const { lap, worn } = reshape;
       group.position.set(s.x, s.y, 0);
       group.scale.setScalar(k);
-      group.rotation.set(0.42, pointer.sx * 0.15, 0);
+      group.rotation.set(0.42 + turns.reshape.sx * 0.5, pointer.sx * 0.15 + turns.reshape.sy, 0);
       lap.rotation.y = t * 9;
       // As it is lowered onto the wheel the worn edge is ground back to a clean point.
       const ground = still ? 1 : smoothstep(s.travel, -0.3, 0.15);
@@ -351,21 +436,19 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
     });
 
     /* Builder preview */
-    place(built, el.builder, 2, 3, (s, k, built) => {
+    place('builder', built, el.builder, 2, 3, (s, k, built) => {
       if (builderNow.some((v, i) => Math.abs(v - builderTarget[i]) > 0.001)) {
         const q = still ? 1 : 1 - Math.exp(-9 * dt);
         builderNow = blend(builderNow, builderTarget, q);
       } else builderNow = builderTarget;
       built.setProfile(builderNow);
-      turn.sx = ease(turn.sx, turn.x, 8);
-      turn.sy = ease(turn.sy, turn.y, 8);
-      centre(built, s, k, turn.sx, turn.sy, 0);
+      centre(built, s, k, turns.builder.sx, turns.builder.sy, 0);
     });
 
-    place(badge, el.contact, 3, 3, (s, k, badge) => {
+    place('badge', badge, el.contact, 3, 3, (s, k, badge) => {
       badge.position.set(s.x, s.y, 0);
       badge.scale.setScalar(k);
-      badge.rotation.set(0.05 + pointer.sy * 0.2, Math.sin(t * 0.6) * 0.4 + s.travel * 1.6 + pointer.sx * 0.25, 0);
+      badge.rotation.set(0.05 + pointer.sy * 0.2 + turns.badge.sx, Math.sin(t * 0.6) * 0.4 + s.travel * 1.6 + pointer.sx * 0.25 + turns.badge.sy, 0);
     });
 
     renderer.render(scene, camera);
@@ -393,9 +476,10 @@ export function createScene(el: SceneElements, on: SceneCallbacks): SceneHandle 
 
   return {
     setBuilderProfile: (p) => { builderTarget = p; },
-    turnBuilder: (dx, dy) => {
-      turn.y += dx;
-      turn.x = clamp(turn.x + dy, -1.1, 1.1);
+    turn: (model, dx, dy) => {
+      const h = turns[model];
+      h.y += dx;
+      h.x = clamp(h.x + dy, -1.1, 1.1);
     },
   };
 }
