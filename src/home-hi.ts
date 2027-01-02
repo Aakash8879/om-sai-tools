@@ -1,0 +1,152 @@
+import { WORDS } from './words.ts';
+
+/**
+ * The Hindi home page is made from index.html by scripts/build-pages.ts, which looks up every piece of
+ * text here. When the English text changes, change its entry too; the build stops if one is missing.
+ */
+export const HOME_HI: Record<string, string> = {
+  ...WORDS.hi.values,
+
+  /* Search results and link previews */
+  'PCD &amp; Posalux Diamond Tools for Jewellery | Om Sai Tools': 'गहनों के लिए PCD और Posalux डायमंड टूल | Om Sai Tools',
+  'Om Sai Tools, Mumbai makes custom PCD diamond tools, Posalux diamond tools and flywheel cutters for bangles, chains and rings. Request a quote on WhatsApp.': 'Om Sai Tools, मुंबई में चूड़ी, चेन और अंगूठी के लिए कस्टम PCD डायमंड टूल, Posalux डायमंड टूल और फ्लाईव्हील कटर बनते हैं। WhatsApp पर कोटेशन माँगें।',
+  'Om Sai Tools, Mumbai, India': 'Om Sai Tools, मुंबई',
+  'Custom PCD diamond tools, Posalux diamond tools and flywheel cutters. Established 2006.': 'कस्टम PCD डायमंड टूल, Posalux डायमंड टूल और फ्लाईव्हील कटर। 2006 से।',
+  'A steel and diamond cutting tool beside the name Om Sai Tools': 'स्टील और डायमंड का कटिंग टूल, साथ में Om Sai Tools का नाम',
+
+  /* Header */
+  'Skip to content': 'सीधे मुख्य जानकारी पर जाएँ',
+  Menu: 'मेनू',
+  Main: 'मुख्य मेनू',
+  Construction: 'बनावट',
+  Products: 'प्रोडक्ट',
+  'Overseas orders': 'विदेश से ऑर्डर',
+  Contact: 'संपर्क',
+  'Request a quote': 'कोटेशन माँगें',
+
+  /* First screen */
+  'PCD diamond tools for jewellery, made to your drawing': 'गहनों के लिए PCD डायमंड टूल, आपकी ड्रॉइंग के हिसाब से',
+  'Custom PCD tools, Posalux diamond tools and flywheel cutters for bangles, chains and rings. Made in Mumbai, India, since 2006, for customers at home and overseas.': 'चूड़ी, चेन और अंगूठी के लिए कस्टम PCD टूल, Posalux डायमंड टूल और फ्लाईव्हील कटर। 2006 से मुंबई में बन रहे हैं, देश और विदेश के ग्राहकों के लिए।',
+  'View products': 'प्रोडक्ट देखें',
+
+  /* Construction */
+  'How the tool is constructed': 'टूल कैसे बनता है',
+  'Diamond tip': 'डायमंड टिप',
+  'Polycrystalline diamond (PCD): diamond grain sintered into one solid piece. It is the only part that touches the workpiece, so its profile determines the cut.': 'पॉलीक्रिस्टलाइन डायमंड (PCD): हीरे के बारीक कण, जो मिलकर एक ठोस टुकड़ा बनाते हैं। धातु को सिर्फ़ यही हिस्सा छूता है, इसलिए कट का आकार इसी से तय होता है।',
+  Braze: 'ब्रेज़िंग',
+  'A thin brazed joint bonds the diamond to the steel. It carries the full cutting load, so it must be even from edge to edge.': 'ब्रेज़िंग का पतला जोड़ डायमंड को स्टील से जोड़ता है। कटिंग का पूरा ज़ोर इसी पर आता है, इसलिए यह हर जगह एक जैसा होना चाहिए।',
+  'Steel shank': 'स्टील शैंक',
+  'The body holds the tip rigid in the machine. The mounting hole and side screw locate and secure it.': 'शैंक मशीन में टिप को मज़बूती से पकड़े रखता है। माउंटिंग का छेद और साइड स्क्रू इसे सही जगह पर कसते हैं।',
+  'Side screw': 'साइड स्क्रू',
+
+  /* Cutting */
+  'One revolution, one bright facet': 'एक चक्कर, एक चमकदार फ़ेसेट',
+  'Mounted in a flywheel, the diamond tip meets the gold once per revolution and leaves a clean, flat face. The bangle is indexed between cuts, and the pattern builds around the band.': 'फ्लाईव्हील में लगी डायमंड टिप हर चक्कर में एक बार सोने को छूती है और साफ़, समतल सतह छोड़ती है। हर कट के बाद कंगन थोड़ा घूमता है और पूरा पैटर्न बनता जाता है।',
+  'of 72 facets cut on this bangle. Scroll to keep cutting.': 'फ़ेसेट कट चुके हैं, कुल 72 में से। कटिंग जारी रखने के लिए स्क्रॉल करें।',
+  'facets cut. Drag the finished bangle to turn it in the light.': 'फ़ेसेट कट चुके हैं। तैयार कंगन को खींचकर रोशनी में घुमाएँ।',
+  '3D model: a flywheel cutter faceting a gold bangle. Once finished, drag or use the arrow keys to turn the bangle.': '3D मॉडल: फ्लाईव्हील कटर सोने के कंगन पर फ़ेसेट काट रहा है। पूरा होने पर कंगन घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+
+  /* Products */
+  'Drag any tool to turn it.': 'किसी भी टूल को घुमाने के लिए उसे खींचें।',
+  '3D model: a custom PCD tool. Drag, or use the arrow keys, to turn it.': '3D मॉडल: कस्टम PCD टूल। घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+  'Custom PCD tools': 'कस्टम PCD टूल',
+  'The diamond is profiled to match the geometry you supply.': 'डायमंड को आपके दिए हुए आकार और नाप में बनाया जाता है।',
+  'Tip profiles': 'टिप के आकार',
+  'V point, flat, radius, concave': 'V पॉइंट, फ्लैट, रेडियस, कॉन्केव',
+  'To quote, send': 'कोटेशन के लिए भेजें',
+  'Drawing, sample tool or finished pattern': 'ड्रॉइंग, सैंपल टूल या तैयार पैटर्न',
+  'Request a quote for a custom tool': 'कस्टम टूल का कोटेशन माँगें',
+  'About custom PCD tools': 'कस्टम PCD टूल के बारे में',
+  '3D model: three Posalux diamond tools. Drag, or use the arrow keys, to turn it.': '3D मॉडल: तीन Posalux डायमंड टूल। घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+  'Posalux diamond tools': 'Posalux डायमंड टूल',
+  'Diamond tools for faceting jewellery on Posalux-type machines.': 'Posalux जैसी मशीनों पर गहनों की फ़ेसेटिंग के लिए डायमंड टूल।',
+  Machines: 'मशीनें',
+  'Posalux-type faceting machines': 'Posalux जैसी फ़ेसेटिंग मशीनें',
+  Workpieces: 'किन गहनों पर',
+  'Bangles, chains, rings': 'चूड़ी, कंगन, चेन, अंगूठी',
+  'Request a quote for Posalux tools': 'Posalux टूल का कोटेशन माँगें',
+  'About Posalux diamond tools': 'Posalux डायमंड टूल के बारे में',
+  '3D model: a flywheel cutter. Drag, or use the arrow keys, to turn it.': '3D मॉडल: फ्लाईव्हील कटर। घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+  'Flywheel cutters': 'फ्लाईव्हील कटर',
+  'Cutters that take one fast, shallow cut per revolution.': 'ऐसे कटर जो हर चक्कर में एक तेज़ और हल्का कट लगाते हैं।',
+  Mounting: 'कहाँ लगता है',
+  'On the rim of the flywheel': 'फ्लाईव्हील के किनारे पर',
+  Surface: 'सतह',
+  'Flat, mirror-bright facets': 'समतल, शीशे जैसे चमकदार फ़ेसेट',
+  'Request a quote for flywheel cutters': 'फ्लाईव्हील कटर का कोटेशन माँगें',
+  'About flywheel cutters': 'फ्लाईव्हील कटर के बारे में',
+  '3D model: a diamond tool being reground on a polishing wheel. Drag, or use the arrow keys, to turn it.': '3D मॉडल: पॉलिशिंग व्हील पर डायमंड टूल की दोबारा घिसाई। घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+  'Tool modification': 'टूल में बदलाव',
+  'Existing diamond tools are ground again on the wheel to a new edge.': 'पुराने डायमंड टूल को व्हील पर दोबारा घिसकर नई धार दी जाती है।',
+  'You supply': 'आप क्या दें',
+  'The tool and the geometry you need': 'टूल और आपको जो आकार चाहिए',
+  'Request a quote for a modification': 'टूल में बदलाव का कोटेशन माँगें',
+  'About tool modification': 'टूल में बदलाव के बारे में',
+
+  /* Quotation form */
+  'Request a quotation': 'कोटेशन माँगें',
+  'Specify the tip and preview it on the shank. Your selections are written up as an enquiry you can send to the workshop.': 'टिप का आकार चुनें और उसे टूल पर देखें। आपकी पसंद से एक संदेश तैयार होता है, जिसे आप वर्कशॉप को भेज सकते हैं।',
+  'Already have a drawing?': 'ड्रॉइंग पहले से है?',
+  'Skip the form. Open the chat, press send, then attach your drawing, photo or sketch.': 'फ़ॉर्म भरने की ज़रूरत नहीं। चैट खोलें, संदेश भेजें, फिर अपनी ड्रॉइंग, फ़ोटो या स्केच जोड़ें।',
+  'Send your drawing on WhatsApp': 'WhatsApp पर ड्रॉइंग भेजें',
+  '3D preview of your tool. Drag, or use the arrow keys, to turn it.': 'आपके टूल का 3D रूप। घुमाने के लिए खींचें या ऐरो की दबाएँ।',
+  'Drag to turn the tool': 'टूल घुमाने के लिए खींचें',
+  'Cross-section of the groove this tip cuts': 'इस टिप से कटने वाले खाँचे का आकार',
+  'Resulting groove in the workpiece. Not to scale.': 'धातु में बनने वाला खाँचा। चित्र असली नाप में नहीं है।',
+  'Tip profile': 'टिप का आकार',
+  'V angle': 'V का कोण',
+  'Tip width': 'टिप की चौड़ाई',
+  Product: 'प्रोडक्ट',
+  Requirement: 'ज़रूरत',
+  Application: 'किस काम के लिए',
+  Quantity: 'संख्या',
+  'Workpiece material': 'धातु',
+  'Machine (optional)': 'मशीन (ज़रूरी नहीं)',
+  'Company (optional)': 'कंपनी (ज़रूरी नहीं)',
+  'Country (optional)': 'देश (ज़रूरी नहीं)',
+  'Notes (optional)': 'अन्य जानकारी (ज़रूरी नहीं)',
+  'Drawing number, tolerances, required date': 'ड्रॉइंग नंबर, टॉलरेंस, कब तक चाहिए',
+  'Drawing or sample': 'ड्रॉइंग या सैंपल',
+  'None yet': 'अभी नहीं है',
+  Drawing: 'ड्रॉइंग',
+  'Photo or sketch': 'फ़ोटो या स्केच',
+  'Sample tool': 'सैंपल टूल',
+  'Your enquiry': 'आपका संदेश',
+  'To send your': 'अपनी',
+  drawing: 'ड्रॉइंग',
+  ':': ' भेजने के लिए:',
+  'press “Send on WhatsApp” and send the message. Then tap the paper clip or plus sign in the chat and choose your file. A PDF or a clear photo showing the dimensions is best.': '“WhatsApp पर भेजें” दबाएँ और संदेश भेजें। फिर चैट में पेपर क्लिप या प्लस के निशान पर टैप करके अपनी फ़ाइल चुनें। PDF या ऐसी साफ़ फ़ोटो सबसे अच्छी है जिसमें नाप दिखें।',
+  'Send by email': 'ईमेल से भेजें',
+  'Send on WhatsApp': 'WhatsApp पर भेजें',
+  'Copy enquiry': 'संदेश कॉपी करें',
+
+  /* Overseas orders */
+  'Ordering from outside India': 'भारत के बाहर से ऑर्डर',
+  'How an overseas order runs, from first enquiry to dispatch.': 'विदेश का ऑर्डर पहले संदेश से डिस्पैच तक कैसे चलता है।',
+  'Send your specification': 'अपनी ज़रूरत भेजें',
+  'Use the enquiry form, or share a drawing with dimensions in millimetres or inches.': 'फ़ॉर्म भरें, या मिलीमीटर या इंच में नाप वाली ड्रॉइंग भेजें।',
+  'Agree the quotation': 'कोटेशन तय करें',
+  'Price, currency, lead time, payment and delivery terms are confirmed in writing for each order.': 'हर ऑर्डर के लिए कीमत, करेंसी, तैयार होने का समय, भुगतान और डिलीवरी की शर्तें लिखकर तय की जाती हैं।',
+  'Approve the geometry': 'आकार की मंज़ूरी दें',
+  'Check the profile, angle and width before the tool is made. This is the time to ask for changes.': 'टूल बनने से पहले आकार, कोण और चौड़ाई जाँच लें। कोई बदलाव चाहिए तो इसी समय बताएँ।',
+  'Arrange delivery': 'डिलीवरी तय करें',
+  'Shipping method, destination and import paperwork are settled with you before dispatch.': 'भेजने का तरीका, पता और इम्पोर्ट के काग़ज़ डिस्पैच से पहले आपके साथ तय किए जाते हैं।',
+
+  /* Contact and footer */
+  'Contact the workshop': 'वर्कशॉप से संपर्क करें',
+  'Message on WhatsApp': 'WhatsApp पर संदेश भेजें',
+  Address: 'पता',
+  'Vasari Hill Road, Prem Nagar, Goregaon West, Mumbai, Maharashtra 400104, India': 'वसारी हिल रोड, प्रेम नगर, गोरेगाँव पश्चिम, मुंबई, महाराष्ट्र 400104',
+  'Open in Google Maps': 'Google Maps में खोलें',
+  '(plus code 5R9R+V5)': '(प्लस कोड 5R9R+V5)',
+  'Monday to Saturday': 'सोमवार से शनिवार',
+  '10 AM to 1 PM, and 3 PM to 8 PM, India time (UTC+5:30)': 'सुबह 10 से दोपहर 1 बजे और दोपहर 3 से रात 8 बजे तक',
+  Sunday: 'रविवार',
+  Closed: 'बंद',
+  'Custom PCD diamond tools for jewellery production. Established in Mumbai, 2006.': 'गहने बनाने के लिए कस्टम PCD डायमंड टूल। 2006 से मुंबई में।',
+  '© Om Sai Tools. 3D models are illustrations, not photographs of finished products.': '© Om Sai Tools. 3D मॉडल सिर्फ़ चित्र हैं, तैयार प्रोडक्ट की फ़ोटो नहीं।',
+  'Made by': 'वेबसाइट निर्माण:',
+};
+
+/** Text that is the same in both languages. */
+export const SAME = new Set(['Om Sai Tools', 'ओम साई टूल्स', 'Aakash Solutions', 'WhatsApp', '+91 98929 90611', '90°', '5 mm', '0']);

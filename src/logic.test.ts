@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoursInZone, openStatus } from './business';
 import { PRODUCT_PAGES } from './pages';
+import { PRODUCT_PAGES_HI } from './pages-hi';
 import { blend, dimension, drawingText, enquiryText, SAMPLES, tipProfile, type ToolSpec } from './tool-spec';
 
 const ist = (s: string) => openStatus(new Date(`${s}+05:30`));
@@ -64,7 +65,7 @@ describe('enquiryText', () => {
 
 describe('product pages', () => {
   const options = ['Custom PCD tool', 'Posalux diamond tool', 'Flywheel cutter'];
-  it.each(PRODUCT_PAGES.map((p) => [p.slug, p] as const))('%s fits search results and the quotation form', (_slug, p) => {
+  it.each([...PRODUCT_PAGES.map((p) => [`en ${p.slug}`, p] as const), ...PRODUCT_PAGES_HI.map((p) => [`hi ${p.slug}`, p] as const)])('%s fits search results and the quotation form', (_slug, p) => {
     expect(p.title.length).toBeLessThanOrEqual(60);
     expect(p.description.length).toBeLessThanOrEqual(160);
     expect(p.description.length).toBeGreaterThan(110);
@@ -73,5 +74,22 @@ describe('product pages', () => {
   });
   it('have unique titles and descriptions', () => {
     expect(new Set(PRODUCT_PAGES.flatMap((p) => [p.title, p.description])).size).toBe(PRODUCT_PAGES.length * 2);
+  });
+  it('match between English and Hindi in order, form choices and length', () => {
+    const shape = (p: (typeof PRODUCT_PAGES)[number]) => [p.slug, p.product, p.job, p.facts.length, p.sections.map((s) => s.length), p.send.length, p.questions.length];
+    expect(PRODUCT_PAGES_HI.map(shape)).toEqual(PRODUCT_PAGES.map(shape));
+  });
+});
+
+describe('Hindi', () => {
+  it('writes the enquiry and names the choices', () => {
+    const text = enquiryText({ product: 'Flywheel cutter', shape: 'v', angle: 90, widthMm: 5, quantity: 1, use: 'Rings', material: 'Gold', machine: '', company: '', country: '', job: 'New tool', notes: '', reference: 'drawing' }, 'hi');
+    expect(text).toContain('फ्लाईव्हील कटर');
+    expect(text).toContain('V पॉइंट, 90° का कोण');
+    expect(text.replace(/PCD|Posalux|V|mm|in\b/g, '')).not.toMatch(/[A-Za-z]/);
+  });
+  it('gives the opening status', () => {
+    expect(openStatus(new Date('2026-12-31T16:00+05:30'), 'hi').label).toBe('अभी खुला है, रात 8 बजे तक (भारतीय समय)');
+    expect(openStatus(new Date('2027-01-02T21:00+05:30'), 'hi').label).toContain('सोमवार सुबह 10 बजे');
   });
 });

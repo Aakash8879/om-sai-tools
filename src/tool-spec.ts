@@ -1,3 +1,5 @@
+import { WORDS, type Lang } from './words.ts';
+
 export type TipShape = 'v' | 'flat' | 'radius' | 'concave';
 
 export interface ToolSpec {
@@ -21,15 +23,9 @@ export interface ToolSpec {
 export type Reference = 'none' | 'drawing' | 'photo' | 'sample';
 export const isReference = (v: string): v is Reference => ['none', 'drawing', 'photo', 'sample'].includes(v);
 
-const REFERENCE_LINES: Record<Exclude<Reference, 'none'>, string> = {
-  drawing: 'Drawing: I will send it in my next message.',
-  photo: 'Photo or sketch: I will send it in my next message.',
-  sample: 'Sample tool: I have one. Please tell me how to send it.',
-};
-
 /** Opens a chat for someone who would rather send a drawing than fill in the form. */
-export const drawingText = (item = 'a custom diamond tool'): string =>
-  `Hello Om Sai Tools, I have a drawing for ${item} and would like a quotation. I will send the drawing in my next message.`;
+export const drawingText = (item?: string, lang: Lang = 'en'): string =>
+  WORDS[lang].drawingMessage(item ?? WORDS[lang].anyTool);
 
 export const SHAPE_NAMES: Record<TipShape, string> = {
   v: 'V point',
@@ -73,22 +69,24 @@ export const blend = (a: readonly number[], b: readonly number[], t: number): nu
 /** Millimetres with the inch equivalent, for buyers who work in either. */
 export const dimension = (mm: number): string => `${mm} mm (${(mm / 25.4).toFixed(3)} in)`;
 
-export function enquiryText(s: ToolSpec): string {
-  const tip = s.shape === 'v' ? `${SHAPE_NAMES.v}, ${s.angle}° included angle` : SHAPE_NAMES[s.shape];
+export function enquiryText(s: ToolSpec, lang: Lang = 'en'): string {
+  const { enquiry: w, values } = WORDS[lang];
+  const name = (v: string) => values[v] ?? v;
+  const shape = name(SHAPE_NAMES[s.shape]);
   const optional = (label: string, value: string) => (value.trim() ? [`${label}: ${value.trim()}`] : []);
   return [
-    `Request for quotation: ${s.product}`,
-    ...optional('Company', s.company),
-    ...optional('Country', s.country),
-    `Requirement: ${s.job}`,
-    `Tip profile: ${tip}`,
-    `Tip width: ${dimension(s.widthMm)}`,
-    `Application: ${s.use}`,
-    `Workpiece material: ${s.material}`,
-    ...optional('Machine', s.machine),
-    `Quantity: ${s.quantity}`,
-    ...optional('Notes', s.notes),
-    ...(s.reference === 'none' ? [] : [REFERENCE_LINES[s.reference]]),
-    'Please confirm price, lead time and delivery terms.',
+    `${w.title}: ${name(s.product)}`,
+    ...optional(w.company, s.company),
+    ...optional(w.country, s.country),
+    `${w.job}: ${name(s.job)}`,
+    `${w.tip}: ${s.shape === 'v' ? `${shape}, ${s.angle}° ${w.angle}` : shape}`,
+    `${w.width}: ${dimension(s.widthMm)}`,
+    `${w.use}: ${name(s.use)}`,
+    `${w.material}: ${name(s.material)}`,
+    ...optional(w.machine, s.machine),
+    `${w.quantity}: ${s.quantity}`,
+    ...optional(w.notes, s.notes),
+    ...(s.reference === 'none' ? [] : [w[s.reference]]),
+    w.close,
   ].join('\n');
 }

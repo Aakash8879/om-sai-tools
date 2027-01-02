@@ -5,6 +5,10 @@ import { setUpMenu } from './menu';
 import { dimension, drawingText, enquiryText, HALF_WIDTH, isReference, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
 import { startStage } from './stage';
 import type { Send, Turnable } from './stage-types';
+import { pageLang, WORDS } from './words';
+
+const lang = pageLang();
+const words = WORDS[lang];
 
 function $<T extends Element = HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -32,7 +36,7 @@ for (const section of document.querySelectorAll<HTMLElement>('main > section:not
 
 /* Opening status, refreshed each minute */
 const showStatus = () => {
-  const s = openStatus(new Date());
+  const s = openStatus(new Date(), lang);
   $('#status').textContent = s.label;
   $('#status').classList.toggle('open', s.open);
 };
@@ -41,10 +45,10 @@ setInterval(showStatus, 60_000);
 
 waiting.push(() => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const localHours = hoursInZone(new Date(), zone);
+  const localHours = hoursInZone(new Date(), zone, lang);
   if (!localHours) return;
   $('#local-hours').hidden = false;
-  $('#local-hours dt').textContent = 'Monday in your time';
+  $('#local-hours dt').textContent = words.mondayLocal;
   $('#local-hours dd').textContent = `${localHours} (${zone.replaceAll('_', ' ')})`;
 });
 
@@ -65,7 +69,7 @@ const paintHeader = () => {
 addEventListener('scroll', paintHeader, { passive: true });
 waiting.push(paintHeader);
 
-setUpMenu(header, $<HTMLButtonElement>('#menu'));
+setUpMenu(header, $<HTMLButtonElement>('#menu'), words);
 
 /* Tool builder */
 let scene: Send | undefined;
@@ -119,9 +123,9 @@ const update = () => {
   $('#groove-svg').setAttribute('viewBox', `0 0 320 ${Math.max(110, deepest + 26).toFixed(0)}`);
 
   $('#attach').hidden = !business.hasWhatsApp || (spec.reference !== 'drawing' && spec.reference !== 'photo');
-  $('#attach-what').textContent = spec.reference === 'photo' ? 'photo or sketch' : 'drawing';
+  $('#attach-what').textContent = spec.reference === 'photo' ? words.photo : words.drawing;
 
-  const message = enquiryText(spec);
+  const message = enquiryText(spec, lang);
   $('#message').textContent = message;
   const digits = business.phoneE164.replace('+', '');
   $<HTMLAnchorElement>('#send').href = business.hasWhatsApp
@@ -132,7 +136,7 @@ const update = () => {
     mail.hidden = false;
     mail.href = `mailto:${business.email}?subject=${encodeURIComponent('Request for quotation: PCD diamond tool')}&body=${encodeURIComponent(message)}`;
   }
-  $('#send').textContent = business.hasWhatsApp ? 'Send on WhatsApp' : 'Send as text message';
+  $('#send').textContent = business.hasWhatsApp ? words.sendWhatsApp : words.sendText;
 };
 form.addEventListener('input', update);
 /* A product's own quote link, here or on its page, fills in that product */
@@ -154,9 +158,9 @@ $('#copy').addEventListener('click', async () => {
   const note = $('#copied');
   try {
     await navigator.clipboard.writeText($('#message').textContent ?? '');
-    note.textContent = 'Copied. Paste it into any chat or email.';
+    note.textContent = words.copied;
   } catch {
-    note.textContent = 'Copying was blocked. Select the message above and copy it.';
+    note.textContent = words.copyBlocked;
   }
 });
 
@@ -196,12 +200,12 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
    aside wherever the page offers its own WhatsApp button, so it never covers the form or contacts. */
 const chat = $<HTMLAnchorElement>('#chat');
 if (business.hasWhatsApp) {
-  const href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent('Hello Om Sai Tools, I would like a quotation for a diamond tool.')}`;
+  const href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(words.greeting)}`;
   for (const link of [chat, $<HTMLAnchorElement>('#chat-here')]) {
     link.href = href;
     link.hidden = false;
   }
-  $<HTMLAnchorElement>('#send-drawing').href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(drawingText())}`;
+  $<HTMLAnchorElement>('#send-drawing').href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(drawingText(undefined, lang))}`;
   $('#drawing-first').hidden = false;
   const inView = new Set<Element>();
   const covered = new IntersectionObserver((entries) => {
