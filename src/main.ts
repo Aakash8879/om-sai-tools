@@ -1,6 +1,7 @@
 import '@fontsource-variable/anek-latin/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
+import { setUpLanguage } from './language';
 import { setUpMenu } from './menu';
 import { dimension, drawingText, enquiryText, HALF_WIDTH, isReference, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
 import { startStage } from './stage';
@@ -70,6 +71,7 @@ addEventListener('scroll', paintHeader, { passive: true });
 waiting.push(paintHeader);
 
 setUpMenu(header, $<HTMLButtonElement>('#menu'), words);
+waiting.push(() => setUpLanguage(lang));
 
 /* Tool builder */
 let scene: Send | undefined;

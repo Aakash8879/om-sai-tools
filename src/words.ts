@@ -6,6 +6,8 @@ export const pageLang = (): Lang => (document.documentElement.lang === 'hi' ? 'h
 interface Words {
   menu: string;
   closeMenu: string;
+  close: string;
+  languageNote: string;
   /** A full hour, 0 to 23. */
   hour(h: number): string;
   openUntil(time: string): string;
@@ -35,6 +37,8 @@ export const WORDS: Record<Lang, Words> = {
   en: {
     menu: 'Menu',
     closeMenu: 'Close menu',
+    close: 'Close',
+    languageNote: 'You can change this at any time from the menu.',
     hour: (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`,
     openUntil: (t) => `Open now, until ${t} IST`,
     opensAt: (t) => `Closed now, opens at ${t} IST`,
@@ -67,6 +71,8 @@ export const WORDS: Record<Lang, Words> = {
   hi: {
     menu: 'मेनू',
     closeMenu: 'मेनू बंद करें',
+    close: 'बंद करें',
+    languageNote: 'इसे मेनू से कभी भी बदल सकते हैं।',
     hour: (h) => `${h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात'} ${h % 12 || 12} बजे`,
     openUntil: (t) => `अभी खुला है, ${t} तक (भारतीय समय)`,
     opensAt: (t) => `अभी बंद है, ${t} खुलेगा (भारतीय समय)`,

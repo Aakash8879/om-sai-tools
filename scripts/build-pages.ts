@@ -165,6 +165,7 @@ const hindiHome = (source: string) => {
     .replaceAll(/(aria-label|placeholder)="([^"]+)"/g, (_, name: string, text: string) => `${name}="${hindi(text)}"`);
   const top = head
     .replace('<html lang="en">', '<html lang="hi">')
+    .replace(/<script>try[^\n]*\n/, '') // only the English page sends Hindi readers on
     .replace(/<title>([^<]+)</, (_, text: string) => `<title>${hindi(text)}<`)
     .replaceAll(/(name="description"|property="og:(?:title|description|image:alt)") content="([^"]+)"/g, (_, name: string, text: string) => `${name} content="${hindi(text)}"`)
     .replaceAll(/(rel="canonical" href|property="og:url" content)="([^"]+)"/g, '$1="$2hi/"');
