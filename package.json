@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^6.0.0",
+    "@fontsource-variable/anek-gujarati": "^6.0.0",
     "@fontsource-variable/anek-latin": "^6.0.2",
     "three": "^0.188.0"
   },

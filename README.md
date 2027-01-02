@@ -8,7 +8,7 @@
 - Phone number, opening hours and the WhatsApp switch: `src/business.ts`. Hours, address and phone also appear in `index.html` (page text and search-engine data).
 - After changing the shank shape or the Hindi text, run `npm run assets` to rebuild `src/generated/`.
 - Product pages: the words are in `src/pages.ts`, the layout in `scripts/build-pages.ts`, which also writes the sitemap. `scripts/product-images.html` draws their pictures.
-- Hindi version: `/hi/` is made from `index.html` by `scripts/build-pages.ts`. Its words are in `src/home-hi.ts`, `src/pages-hi.ts` and `src/words.ts`. After changing English text, change its Hindi too (the build stops if one is missing), then run `npm run assets` so the font has every letter.
+- Hindi and Gujarati versions: `/hi/` and `/gu/` are made from `index.html` by `scripts/build-pages.ts`. Their words are in `src/home-hi.ts`, `src/pages-hi.ts`, `src/home-gu.ts`, `src/pages-gu.ts` and `src/words.ts`. After changing English text, change the others too (the build stops if one is missing), then run `npm run assets` so the fonts have every letter.
 - First-time visitors are asked for their language by `src/language.ts`; the answer is kept in their browser.
 - `404.html` is shown for addresses that do not exist.
 - If the site gets its own domain, change the address in `src/pages.ts`, `index.html` and `public/robots.txt`. If GitHub Pages serves that domain, also remove `SITE_ROOT` from `.github/workflows/pages.yml`.

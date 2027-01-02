@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>try { if (localStorage.getItem('language') === 'hi') location.replace('./hi/' + location.search + location.hash); } catch {}</script>
+<script>try { const l = localStorage.getItem('language'); if (l === 'hi' || l === 'gu') location.replace('./' + l + '/' + location.search + location.hash); } catch {}</script>
 <title>PCD &amp; Posalux Diamond Tools for Jewellery | Om Sai Tools</title>
 <meta name="description" content="Om Sai Tools, Mumbai makes custom PCD diamond tools, Posalux diamond tools and flywheel cutters for bangles, chains and rings. Request a quote on WhatsApp.">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -11,6 +11,7 @@
 <link rel="canonical" href="https://om-sai-tools.vercel.app/">
 <link rel="alternate" hreflang="en" href="https://om-sai-tools.vercel.app/">
 <link rel="alternate" hreflang="hi" href="https://om-sai-tools.vercel.app/hi/">
+<link rel="alternate" hreflang="gu" href="https://om-sai-tools.vercel.app/gu/">
 <link rel="alternate" hreflang="x-default" href="https://om-sai-tools.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Om Sai Tools">
@@ -41,6 +42,7 @@
     <a href="#overseas">Overseas orders</a>
     <a href="#visit">Contact</a>
     <a class="lang" href="./hi/" lang="hi" hreflang="hi">हिन्दी</a>
+    <a class="lang" href="./gu/" lang="gu" hreflang="gu">ગુજરાતી</a>
     <a class="nav-quote" href="#enquire">Request a quote</a>
   </nav>
   <a class="call" href="#enquire">Request a quote</a>
@@ -205,6 +207,7 @@
         <li><a href="#enquire">Request a quote</a></li>
         <li><a href="#overseas">Overseas orders</a></li>
         <li><a class="lang" href="./hi/" lang="hi" hreflang="hi">हिन्दी</a></li>
+        <li><a class="lang" href="./gu/" lang="gu" hreflang="gu">ગુજરાતી</a></li>
       </ul>
       <p class="fine">© Om Sai Tools. 3D models are illustrations, not photographs of finished products.</p>
       <p class="fine credit">Made by <a href="https://aakashh.in" target="_blank" rel="noopener">Aakash Solutions</a></p>

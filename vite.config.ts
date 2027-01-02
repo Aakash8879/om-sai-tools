@@ -16,7 +16,8 @@ const preloadFont = (): Plugin => ({
         tag: 'link', attrs: { ...attrs, crossorigin: '' }, injectTo: 'head-prepend',
       });
       return Object.values(bundle ?? {}).flatMap((file) => {
-        const needed = /anek-latin-latin-wdth/.test(file.fileName) || (path.startsWith('/hi/') && /hindi-.*woff2/.test(file.fileName));
+        const needed = /anek-latin-latin-wdth/.test(file.fileName) || (path.startsWith('/hi/') && /hindi-.*woff2/.test(file.fileName))
+          || (path.startsWith('/gu/') && /gujarati-full-.*woff2/.test(file.fileName));
         if (needed) return [link({ rel: 'preload', as: 'font', type: 'font/woff2', href: `${root}${file.fileName}` })];
         return [];
       });
@@ -59,7 +60,8 @@ export default defineConfig({
         ['index', 'index.html'],
         ['404', '404.html'],
         ['hi', 'hi/index.html'],
-        ...PRODUCT_PAGES.flatMap((p) => [[p.slug, `${p.slug}/index.html`], [`hi-${p.slug}`, `hi/${p.slug}/index.html`]]),
+        ['gu', 'gu/index.html'],
+        ...PRODUCT_PAGES.flatMap((p) => ['', 'hi/', 'gu/'].map((folder) => [`${folder.replace('/', '-')}${p.slug}`, `${folder}${p.slug}/index.html`])),
       ]),
     },
   },

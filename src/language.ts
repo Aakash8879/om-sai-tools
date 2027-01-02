@@ -1,21 +1,20 @@
-import { WORDS, type Lang } from './words';
+import { isLang, LANGUAGES, WORDS, type Lang } from './words';
 
-/** Also read by the small script at the top of index.html, which takes returning Hindi readers to /hi/. */
+/** Also read by the small script at the top of index.html, which takes returning Hindi and Gujarati readers to their pages. */
 const KEY = 'language';
 
 /** Asks a first-time visitor which language they want, and remembers the answer. */
 export function setUpLanguage(lang: Lang): void {
-  const link = document.querySelector<HTMLAnchorElement>('a.lang');
-  // The page not found page has no version in the other language
-  if (!link || !document.querySelector('link[hreflang]')) return;
-  const other: Lang = lang === 'hi' ? 'en' : 'hi';
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('a.lang')];
+  // The page not found page has no version in the other languages
+  if (!document.querySelector('link[hreflang]')) return;
 
   const save = (choice: Lang) => {
     try {
       localStorage.setItem(KEY, choice);
     } catch { /* storage is full or blocked: the link still works */ }
   };
-  for (const a of document.querySelectorAll('a.lang')) a.addEventListener('click', () => save(other));
+  for (const a of links) a.addEventListener('click', () => { if (isLang(a.lang)) save(a.lang); });
 
   try {
     if (localStorage.getItem(KEY)) return;
@@ -25,22 +24,23 @@ export function setUpLanguage(lang: Lang): void {
 
   const ask = () => {
     const words = WORDS[lang];
-    const option = (code: Lang, name: string) =>
-      `<button class="button line" type="button" value="${code}" lang="${code}">${name}</button>`;
+    const options = Object.entries(LANGUAGES).map(([code, name]) =>
+      `<button class="button line" type="button" value="${code}" lang="${code}">${name}</button>`).join('');
     const dialog = document.createElement('dialog');
     dialog.id = 'language';
     dialog.tabIndex = -1;
     dialog.setAttribute('aria-labelledby', 'language-title');
     dialog.innerHTML = `
       <button class="close" type="button" value="${lang}" aria-label="${words.close}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <h2 id="language-title"><span lang="en">Choose your language</span> <span lang="hi">अपनी भाषा चुनें</span></h2>
-      <div>${option('en', 'English')}${option('hi', 'हिन्दी')}</div>
+      <h2 id="language-title"><span lang="en">Choose your language</span> <span lang="hi">अपनी भाषा चुनें</span> <span lang="gu">તમારી ભાષા પસંદ કરો</span></h2>
+      <div>${options}</div>
       <p>${words.languageNote}</p>`;
     dialog.addEventListener('click', (e) => {
       if (!(e.target instanceof Element)) return;
       const chosen = e.target.closest('button')?.value;
-      if (chosen === other) {
-        save(other);
+      const link = links.find((a) => a.lang === chosen);
+      if (link && isLang(chosen)) {
+        save(chosen);
         location.replace(link.href + location.search + location.hash);
       } else if (chosen || e.target === dialog) dialog.close(); // a click on the dialog itself is outside the box
     });
@@ -50,7 +50,7 @@ export function setUpLanguage(lang: Lang): void {
     });
     document.body.append(dialog);
     dialog.showModal();
-    dialog.focus(); // the box itself, so neither language looks chosen already
+    dialog.focus(); // the box itself, so no language looks chosen already
   };
   // After the page has loaded, so it never delays the first screen
   const later = () => setTimeout(ask, 700);

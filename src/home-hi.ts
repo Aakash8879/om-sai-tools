@@ -147,7 +147,18 @@ export const HOME_HI: Record<string, string> = {
   'Custom PCD diamond tools for jewellery production. Established in Mumbai, 2006.': 'गहने बनाने के लिए कस्टम PCD डायमंड टूल। 2006 से मुंबई में।',
   '© Om Sai Tools. 3D models are illustrations, not photographs of finished products.': '© Om Sai Tools. 3D मॉडल सिर्फ़ चित्र हैं, तैयार प्रोडक्ट की फ़ोटो नहीं।',
   'Made by': 'वेबसाइट निर्माण:',
+
+  /* Product pages */
+  Home: 'होम',
+  '3D illustration, not a photograph.': '3D चित्र, फ़ोटो नहीं।',
+  'At a glance': 'एक नज़र में',
+  'What to send for a quote': 'कोटेशन के लिए क्या भेजें',
+  'Send the message first, then attach your drawing or photo in the chat.': 'पहले संदेश भेजें, फिर चैट में अपनी ड्रॉइंग या फ़ोटो जोड़ें।',
+  'Common questions': 'आम सवाल',
+  'Ask the workshop': 'वर्कशॉप से पूछें',
+  'Vasari Hill Road, Prem Nagar, Goregaon West, Mumbai, Maharashtra 400104, India. Monday to Saturday, 10 AM to 1 PM and 3 PM to 8 PM, India time.': 'वसारी हिल रोड, प्रेम नगर, गोरेगाँव पश्चिम, मुंबई, महाराष्ट्र 400104। सोमवार से शनिवार, सुबह 10 से दोपहर 1 बजे और दोपहर 3 से रात 8 बजे तक।',
+  '© Om Sai Tools.': '© Om Sai Tools.',
 };
 
-/** Text that is the same in both languages. */
+/** Text that is the same in every language. */
 export const SAME = new Set(['Om Sai Tools', 'ओम साई टूल्स', 'Aakash Solutions', 'WhatsApp', '+91 98929 90611', '90°', '5 mm', '0']);

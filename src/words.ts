@@ -1,7 +1,14 @@
 /** Every phrase the scripts put on the page or in a message, in each language. */
-export type Lang = 'en' | 'hi';
+export type Lang = 'en' | 'hi' | 'gu';
 
-export const pageLang = (): Lang => (document.documentElement.lang === 'hi' ? 'hi' : 'en');
+/** Each language by its own name, in the order they are offered. */
+export const LANGUAGES: Record<Lang, string> = { en: 'English', hi: 'हिन्दी', gu: 'ગુજરાતી' };
+export const isLang = (v: string | undefined): v is Lang => v !== undefined && Object.hasOwn(LANGUAGES, v);
+
+export const pageLang = (): Lang => {
+  const { lang } = document.documentElement;
+  return isLang(lang) ? lang : 'en';
+};
 
 interface Words {
   menu: string;
@@ -106,6 +113,46 @@ export const WORDS: Record<Lang, Words> = {
       'V point': 'V पॉइंट', Flat: 'फ्लैट', Radius: 'रेडियस', Concave: 'कॉन्केव',
       Bangles: 'चूड़ियाँ और कंगन', Chains: 'चेन', Rings: 'अंगूठियाँ', 'Other jewellery': 'अन्य गहने', 'Other application': 'कोई और काम',
       Gold: 'सोना', Silver: 'चाँदी', Platinum: 'प्लैटिनम', 'Brass or copper': 'पीतल या ताँबा', Other: 'अन्य',
+    },
+  },
+  gu: {
+    menu: 'મેનુ',
+    closeMenu: 'મેનુ બંધ કરો',
+    close: 'બંધ કરો',
+    languageNote: 'તમે મેનુમાંથી ગમે ત્યારે ભાષા બદલી શકો છો.',
+    hour: (h) => `${h < 12 ? 'સવારે' : h < 16 ? 'બપોરે' : h < 20 ? 'સાંજે' : 'રાત્રે'} ${h % 12 || 12} વાગ્યે`,
+    openUntil: (t) => `અત્યારે ખુલ્લું છે, ${t.replace('વાગ્યે', 'વાગ્યા')} સુધી (ભારતીય સમય)`,
+    opensAt: (t) => `અત્યારે બંધ છે, ${t} ખુલશે (ભારતીય સમય)`,
+    opensTomorrow: (t) => `અત્યારે બંધ છે, આવતીકાલે ${t} ખુલશે (ભારતીય સમય)`,
+    opensMonday: (t) => `અત્યારે બંધ છે, સોમવારે ${t} ખુલશે (ભારતીય સમય)`,
+    mondayLocal: 'સોમવાર, તમારા સમય પ્રમાણે',
+    locale: 'gu-IN',
+    to: ' થી ',
+    and: ' અને ',
+    drawing: 'ડ્રોઇંગ',
+    photo: 'ફોટો કે સ્કેચ',
+    sendWhatsApp: 'WhatsApp પર મોકલો',
+    sendText: 'SMSથી મોકલો',
+    copied: 'કોપી થઈ ગયું. તેને કોઈ પણ ચેટ કે ઈમેલમાં પેસ્ટ કરો.',
+    copyBlocked: 'કોપી થઈ શક્યું નહીં. ઉપરનો મેસેજ પસંદ કરીને કોપી કરો.',
+    greeting: 'નમસ્તે Om Sai Tools, મને ડાયમંડ ટૂલનું ક્વોટેશન જોઈએ છે.',
+    drawingMessage: (item) => `નમસ્તે Om Sai Tools, મારી પાસે ${item} માટે ડ્રોઇંગ છે અને મને ક્વોટેશન જોઈએ છે. ડ્રોઇંગ આગળના મેસેજમાં મોકલું છું.`,
+    anyTool: 'કસ્ટમ ડાયમંડ ટૂલ',
+    quoteMessage: (item) => `નમસ્તે Om Sai Tools, મને ક્વોટેશન જોઈએ છે: ${item}.`,
+    enquiry: {
+      title: 'ક્વોટેશન જોઈએ છે', company: 'કંપની', country: 'દેશ', job: 'જરૂરિયાત', tip: 'ટિપનો આકાર',
+      angle: 'નો ખૂણો', width: 'ટિપની પહોળાઈ', use: 'શાના માટે', material: 'ધાતુ', machine: 'મશીન',
+      quantity: 'સંખ્યા', notes: 'અન્ય માહિતી', close: 'કૃપા કરીને કિંમત, તૈયાર થવાનો સમય અને ડિલિવરીની શરતો જણાવો.',
+      drawing: 'ડ્રોઇંગ: આગળના મેસેજમાં મોકલું છું.',
+      photo: 'ફોટો કે સ્કેચ: આગળના મેસેજમાં મોકલું છું.',
+      sample: 'સેમ્પલ ટૂલ: મારી પાસે છે. કૃપા કરીને જણાવો કે કેવી રીતે મોકલવું.',
+    },
+    values: {
+      'Custom PCD tool': 'કસ્ટમ PCD ટૂલ', 'Posalux diamond tool': 'Posalux ડાયમંડ ટૂલ', 'Flywheel cutter': 'ફ્લાયવ્હીલ કટર',
+      'New tool': 'નવું ટૂલ', 'Modify an existing tool': 'જૂના ટૂલમાં ફેરફાર',
+      'V point': 'V પોઇન્ટ', Flat: 'ફ્લેટ', Radius: 'રેડિયસ', Concave: 'કોન્કેવ',
+      Bangles: 'બંગડી', Chains: 'ચેઇન', Rings: 'વીંટી', 'Other jewellery': 'અન્ય દાગીના', 'Other application': 'બીજું કોઈ કામ',
+      Gold: 'સોનું', Silver: 'ચાંદી', Platinum: 'પ્લેટિનમ', 'Brass or copper': 'પિત્તળ કે તાંબું', Other: 'અન્ય',
     },
   },
 };

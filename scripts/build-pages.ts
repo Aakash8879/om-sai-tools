@@ -1,41 +1,36 @@
-/** Writes the product pages, the Hindi version and the sitemap. Runs before dev and build; the output is not committed. */
+/** Writes the product pages, the Hindi and Gujarati versions and the sitemap. Runs before dev and build; the output is not committed. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { business } from '../src/business.ts';
+import { HOME_GU } from '../src/home-gu.ts';
 import { HOME_HI, SAME } from '../src/home-hi.ts';
 import { PRODUCT_PAGES, SITE, type ProductPage } from '../src/pages.ts';
+import { PRODUCT_PAGES_GU } from '../src/pages-gu.ts';
 import { PRODUCT_PAGES_HI } from '../src/pages-hi.ts';
 import { drawingText } from '../src/tool-spec.ts';
-import { WORDS, type Lang } from '../src/words.ts';
+import { isLang, LANGUAGES, WORDS, type Lang } from '../src/words.ts';
 
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 const digits = business.phoneE164.replace('+', '');
-const PAGES: Record<Lang, readonly ProductPage[]> = { en: PRODUCT_PAGES, hi: PRODUCT_PAGES_HI };
-const folder: Record<Lang, string> = { en: '', hi: 'hi/' };
+const PAGES: Record<Lang, readonly ProductPage[]> = { en: PRODUCT_PAGES, hi: PRODUCT_PAGES_HI, gu: PRODUCT_PAGES_GU };
+const folder: Record<Lang, string> = { en: '', hi: 'hi/', gu: 'gu/' };
+const LANGS = Object.keys(LANGUAGES).filter(isLang);
 
-/** Headings and links around the product text, which are not on the home page. */
-const FRAME_HI: Record<string, string> = {
-  Home: 'होम',
-  '3D illustration, not a photograph.': '3D चित्र, फ़ोटो नहीं।',
-  'At a glance': 'एक नज़र में',
-  'What to send for a quote': 'कोटेशन के लिए क्या भेजें',
-  'Send the message first, then attach your drawing or photo in the chat.': 'पहले संदेश भेजें, फिर चैट में अपनी ड्रॉइंग या फ़ोटो जोड़ें।',
-  'Common questions': 'आम सवाल',
-  'Ask the workshop': 'वर्कशॉप से पूछें',
-  'Vasari Hill Road, Prem Nagar, Goregaon West, Mumbai, Maharashtra 400104, India. Monday to Saturday, 10 AM to 1 PM and 3 PM to 8 PM, India time.': 'वसारी हिल रोड, प्रेम नगर, गोरेगाँव पश्चिम, मुंबई, महाराष्ट्र 400104। सोमवार से शनिवार, सुबह 10 से दोपहर 1 बजे और दोपहर 3 से रात 8 बजे तक।',
-  '© Om Sai Tools.': '© Om Sai Tools.',
-};
-const hindi = (text: string) => {
-  const found = HOME_HI[text] ?? FRAME_HI[text];
-  if (found === undefined) throw new Error(`No Hindi for "${text}". Add it to src/home-hi.ts.`);
+/** The text of a page in another language. English is what it is written in. */
+const translator = (lang: Lang) => (text: string): string => {
+  if (lang === 'en') return text;
+  const found = { hi: HOME_HI, gu: HOME_GU }[lang][text];
+  if (found === undefined) throw new Error(`No ${lang} text for "${text}". Add it to src/home-${lang}.ts.`);
   return found;
 };
+const languageLink = (to: Lang, href: string) => `<a class="lang" href="${href}" lang="${to}" hreflang="${to}">${LANGUAGES[to]}</a>`;
+const alternates = (path: string) => [...LANGS.map((l) => [l, folder[l]]), ['x-default', '']]
+  .map(([l, at]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${at}${path}">`).join('\n');
 
 const html = (p: ProductPage, lang: Lang) => {
-  const t = (text: string) => (lang === 'hi' ? hindi(text) : text);
-  const root = lang === 'hi' ? '../../' : '../'; // the site's own root; ../ is the home page in this language
+  const t = translator(lang);
+  const root = lang === 'en' ? '../' : '../../'; // the site's own root; ../ is the home page in this language
   const url = `${SITE}${folder[lang]}${p.slug}/`;
-  const other: Lang = lang === 'hi' ? 'en' : 'hi';
-  const swap = `<a class="lang" href="${root}${folder[other]}${p.slug}/" lang="${other}" hreflang="${other}">${other === 'hi' ? 'हिन्दी' : 'English'}</a>`;
+  const swaps = LANGS.filter((l) => l !== lang).map((l) => languageLink(l, `${root}${folder[l]}${p.slug}/`));
   const image = `${SITE}images/${p.slug}.webp`;
   const quote = `../?${new URLSearchParams({ product: p.product, job: p.job })}#enquire`;
   const chat = `https://wa.me/${digits}?text=${encodeURIComponent(WORDS[lang].quoteMessage(p.name))}`;
@@ -67,9 +62,7 @@ const html = (p: ProductPage, lang: Lang) => {
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="en" href="${SITE}${p.slug}/">
-<link rel="alternate" hreflang="hi" href="${SITE}hi/${p.slug}/">
-<link rel="alternate" hreflang="x-default" href="${SITE}${p.slug}/">
+${alternates(`${p.slug}/`)}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Om Sai Tools">
 <meta property="og:title" content="${esc(p.title)}">
@@ -92,7 +85,7 @@ const html = (p: ProductPage, lang: Lang) => {
     <a href="../#products">${t('Products')}</a>
     <a href="../#overseas">${t('Overseas orders')}</a>
     <a href="../#visit">${t('Contact')}</a>
-    ${swap}
+    ${swaps.join('\n    ')}
     <a class="nav-quote" href="${esc(quote)}">${t('Request a quote')}</a>
   </nav>
   <a class="call" href="${esc(quote)}">${t('Request a quote')}</a>
@@ -139,7 +132,7 @@ const html = (p: ProductPage, lang: Lang) => {
     </div>
     <footer>
       <div><b>Om Sai Tools</b><p>${t('Custom PCD diamond tools for jewellery production. Established in Mumbai, 2006.')}</p></div>
-      <ul>${others}<li>${swap}</li></ul>
+      <ul>${others}${swaps.map((a) => `<li>${a}</li>`).join('')}</ul>
       <p class="fine">${t('© Om Sai Tools.')}</p>
       <p class="fine credit">${t('Made by')} <a href="https://aakashh.in" target="_blank" rel="noopener">Aakash Solutions</a></p>
     </footer>
@@ -152,25 +145,33 @@ const html = (p: ProductPage, lang: Lang) => {
 `;
 };
 
-/** The Hindi home page: index.html with every piece of text looked up, and its paths moved one folder down. */
-const hindiHome = (source: string) => {
+/** The home page in another language: index.html with every piece of text looked up, and its paths moved one folder down. */
+const translatedHome = (source: string, lang: Exclude<Lang, 'en'>) => {
+  const t = translator(lang);
+  // index.html links to the other languages in the menu and again in the footer, in the same order
+  const others = LANGS.filter((l) => l !== lang);
+  let link = 0;
   const translate = (raw: string) => {
     const text = raw.trim();
-    return !text || SAME.has(text) ? raw : raw.replace(text, () => hindi(text));
+    return !text || SAME.has(text) ? raw : raw.replace(text, () => t(text));
   };
+  const names = new Set(Object.values(LANGUAGES));
   const [head, rest] = source.split('<body>');
   const end = rest.indexOf('<script type="module"');
   const body = rest.slice(0, end)
     .replaceAll(/<option>([^<]+)</g, '<option value="$1">$1<') // the form keeps working with the English names
-    .replaceAll(/<a class="lang"[^>]*>[^<]*</g, '<a class="lang" href="../" lang="en" hreflang="en">English<')
-    .replaceAll(/>([^<]+)</g, (whole, text: string) => (text === 'English' ? whole : `>${translate(text)}<`))
-    .replaceAll(/(aria-label|placeholder)="([^"]+)"/g, (_, name: string, text: string) => `${name}="${hindi(text)}"`);
+    .replaceAll(/<a class="lang"[^>]*>[^<]*<\/a>/g, () => {
+      const to = others[link++ % others.length];
+      return languageLink(to, `../${folder[to]}`);
+    })
+    .replaceAll(/>([^<]+)</g, (whole, text: string) => (names.has(text) ? whole : `>${translate(text)}<`))
+    .replaceAll(/(aria-label|placeholder)="([^"]+)"/g, (_, name: string, text: string) => `${name}="${t(text)}"`);
   const top = head
-    .replace('<html lang="en">', '<html lang="hi">')
-    .replace(/<script>try[^\n]*\n/, '') // only the English page sends Hindi readers on
-    .replace(/<title>([^<]+)</, (_, text: string) => `<title>${hindi(text)}<`)
-    .replaceAll(/(name="description"|property="og:(?:title|description|image:alt)") content="([^"]+)"/g, (_, name: string, text: string) => `${name} content="${hindi(text)}"`)
-    .replaceAll(/(rel="canonical" href|property="og:url" content)="([^"]+)"/g, '$1="$2hi/"');
+    .replace('<html lang="en">', `<html lang="${lang}">`)
+    .replace(/<script>try[^\n]*\n/, '') // only the English page sends returning readers on
+    .replace(/<title>([^<]+)</, (_, text: string) => `<title>${t(text)}<`)
+    .replaceAll(/(name="description"|property="og:(?:title|description|image:alt)") content="([^"]+)"/g, (_, name: string, text: string) => `${name} content="${t(text)}"`)
+    .replaceAll(/(rel="canonical" href|property="og:url" content)="([^"]+)"/g, `$1="$2${folder[lang]}"`);
   return `${top}<body>${body}${rest.slice(end)}`.replaceAll(/(src|srcset|href)="\.\/(images|favicon)/g, '$1="../$2');
 };
 
@@ -178,10 +179,11 @@ const write = (path: string, text: string) => {
   mkdirSync(path, { recursive: true });
   writeFileSync(`${path}index.html`, text);
 };
-for (const lang of ['en', 'hi'] as const) for (const p of PAGES[lang]) write(`${folder[lang]}${p.slug}/`, html(p, lang));
-write('hi/', hindiHome(readFileSync('index.html', 'utf8').replaceAll('\r\n', '\n')));
+for (const lang of LANGS) for (const p of PAGES[lang]) write(`${folder[lang]}${p.slug}/`, html(p, lang));
+const home = readFileSync('index.html', 'utf8').replaceAll('\r\n', '\n');
+for (const lang of ['hi', 'gu'] as const) write(folder[lang], translatedHome(home, lang));
 
-const paths = ['en', 'hi'].flatMap((lang) => ['', ...PRODUCT_PAGES.map((p) => `${p.slug}/`)].map((path) => folder[lang as Lang] + path));
+const paths = LANGS.flatMap((lang) => ['', ...PRODUCT_PAGES.map((p) => `${p.slug}/`)].map((path) => folder[lang] + path));
 writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map((path) => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}
