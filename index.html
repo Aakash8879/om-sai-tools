@@ -92,19 +92,19 @@
       <p class="lead turn-hint">Drag any tool to turn it.</p>
       <article>
         <div class="slot" id="p-custom" data-turn="custom" tabindex="0" role="img" aria-label="3D model: a custom PCD tool. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Custom PCD tools</h3><p>The diamond is profiled to match the geometry you supply.</p><dl class="facts"><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div><div><dt>To quote, send</dt><dd>Drawing, sample tool or finished pattern</dd></div></dl><a class="ask" href="#enquire" data-product="Custom PCD tool" data-job="New tool">Request a quote for a custom tool</a><a class="ask more" href="./custom-pcd-tools/">About custom PCD tools</a></div>
+        <div><h3>Custom PCD tools</h3><p>The diamond is profiled to match the geometry you supply.</p><dl class="facts"><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div><div><dt>To quote, send</dt><dd>Drawing, sample tool or finished pattern</dd></div></dl><a class="ask button" href="#enquire" data-product="Custom PCD tool" data-job="New tool">Request a quote for a custom tool</a><a class="ask more" href="./custom-pcd-tools/">About custom PCD tools</a></div>
       </article>
       <article>
         <div class="slot" id="p-posalux" data-turn="posalux" tabindex="0" role="img" aria-label="3D model: three Posalux diamond tools. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Posalux diamond tools</h3><p>Diamond tools for faceting jewellery on Posalux-type machines.</p><dl class="facts"><div><dt>Machines</dt><dd>Posalux-type faceting machines</dd></div><div><dt>Workpieces</dt><dd>Bangles, chains, rings</dd></div></dl><a class="ask" href="#enquire" data-product="Posalux diamond tool" data-job="New tool">Request a quote for Posalux tools</a><a class="ask more" href="./posalux-diamond-tools/">About Posalux diamond tools</a></div>
+        <div><h3>Posalux diamond tools</h3><p>Diamond tools for faceting jewellery on Posalux-type machines.</p><dl class="facts"><div><dt>Machines</dt><dd>Posalux-type faceting machines</dd></div><div><dt>Workpieces</dt><dd>Bangles, chains, rings</dd></div></dl><a class="ask button" href="#enquire" data-product="Posalux diamond tool" data-job="New tool">Request a quote for Posalux tools</a><a class="ask more" href="./posalux-diamond-tools/">About Posalux diamond tools</a></div>
       </article>
       <article>
         <div class="slot" id="p-flywheel" data-turn="flywheel" tabindex="0" role="img" aria-label="3D model: a flywheel cutter. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Flywheel cutters</h3><p>Cutters that take one fast, shallow cut per revolution.</p><dl class="facts"><div><dt>Mounting</dt><dd>On the rim of the flywheel</dd></div><div><dt>Surface</dt><dd>Flat, mirror-bright facets</dd></div></dl><a class="ask" href="#enquire" data-product="Flywheel cutter" data-job="New tool">Request a quote for flywheel cutters</a><a class="ask more" href="./flywheel-cutters/">About flywheel cutters</a></div>
+        <div><h3>Flywheel cutters</h3><p>Cutters that take one fast, shallow cut per revolution.</p><dl class="facts"><div><dt>Mounting</dt><dd>On the rim of the flywheel</dd></div><div><dt>Surface</dt><dd>Flat, mirror-bright facets</dd></div></dl><a class="ask button" href="#enquire" data-product="Flywheel cutter" data-job="New tool">Request a quote for flywheel cutters</a><a class="ask more" href="./flywheel-cutters/">About flywheel cutters</a></div>
       </article>
       <article>
         <div class="slot" id="p-reshape" data-turn="reshape" tabindex="0" role="img" aria-label="3D model: a diamond tool being reground on a polishing wheel. Drag, or use the arrow keys, to turn it."></div>
-        <div><h3>Tool modification</h3><p>Existing diamond tools are ground again on the wheel to a new edge.</p><dl class="facts"><div><dt>You supply</dt><dd>The tool and the geometry you need</dd></div><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div></dl><a class="ask" href="#enquire" data-product="Custom PCD tool" data-job="Modify an existing tool">Request a quote for a modification</a><a class="ask more" href="./diamond-tool-modification/">About tool modification</a></div>
+        <div><h3>Tool modification</h3><p>Existing diamond tools are ground again on the wheel to a new edge.</p><dl class="facts"><div><dt>You supply</dt><dd>The tool and the geometry you need</dd></div><div><dt>Tip profiles</dt><dd>V point, flat, radius, concave</dd></div></dl><a class="ask button" href="#enquire" data-product="Custom PCD tool" data-job="Modify an existing tool">Request a quote for a modification</a><a class="ask more" href="./diamond-tool-modification/">About tool modification</a></div>
       </article>
     </div>
   </section>
@@ -143,12 +143,16 @@
           <div class="two">
             <div><label for="use">Application</label><select id="use" name="use"><option>Bangles</option><option>Chains</option><option>Rings</option><option>Other jewellery</option><option>Other application</option></select></div>
             <div><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="999" value="1"></div>
-            <div><label for="material">Workpiece material</label><select id="material" name="material"><option>Gold</option><option>Silver</option><option>Platinum</option><option>Brass or copper</option><option>Other</option></select></div>
-            <div><label for="machine">Machine (optional)</label><input id="machine" name="machine" type="text" maxlength="80"></div>
-            <div><label for="company">Company (optional)</label><input id="company" name="company" type="text" maxlength="80" autocomplete="organization"></div>
-            <div><label for="country">Country (optional)</label><input id="country" name="country" type="text" maxlength="60" autocomplete="country-name"></div>
+            <div class="whole"><label for="material">Workpiece material</label><select id="material" name="material"><option>Gold</option><option>Silver</option><option>Platinum</option><option>Brass or copper</option><option>Other</option></select></div>
           </div>
-          <div><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" rows="2" maxlength="400" placeholder="Drawing number, tolerances, required date"></textarea></div>
+          <details class="extra"><summary>Add more details (optional)</summary>
+            <div class="two">
+              <div class="whole"><label for="machine">Machine</label><input id="machine" name="machine" type="text" maxlength="80"></div>
+              <div><label for="company">Company</label><input id="company" name="company" type="text" maxlength="80" autocomplete="organization"></div>
+              <div><label for="country">Country</label><input id="country" name="country" type="text" maxlength="60" autocomplete="country-name"></div>
+              <div class="whole"><label for="notes">Notes</label><textarea id="notes" name="notes" rows="2" maxlength="400" placeholder="Drawing number, tolerances, required date"></textarea></div>
+            </div>
+          </details>
           <fieldset><legend>Drawing or sample</legend><div class="chips">
             <label><input type="radio" name="reference" value="none" checked>None yet</label>
             <label><input type="radio" name="reference" value="drawing">Drawing</label>

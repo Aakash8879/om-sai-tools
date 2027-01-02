@@ -134,6 +134,7 @@ const html = (p: ProductPage, lang: Lang) => {
     <div class="wrap closing">
       <h2>${t('Ask the workshop')}</h2>
       <a class="phone" href="tel:${business.phoneE164}">${business.phoneDisplay}</a>
+      <p class="actions"><a class="button" href="${chat}" target="_blank" rel="noopener">${t('Message on WhatsApp')}</a></p>
       <p>${t('Vasari Hill Road, Prem Nagar, Goregaon West, Mumbai, Maharashtra 400104, India. Monday to Saturday, 10 AM to 1 PM and 3 PM to 8 PM, India time.')}</p>
     </div>
     <footer>
@@ -144,6 +145,7 @@ const html = (p: ProductPage, lang: Lang) => {
     </footer>
   </section>
 </main>
+<a id="chat" class="small" href="${chat}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path class="solid" d="M8.9 7.6c.3 0 .6.1.7.4l.7 1.6c.1.3 0 .6-.2.8l-.6.7c.7 1.4 1.8 2.4 3.3 3.1l.7-.8c.2-.2.5-.3.8-.2l1.6.7c.3.1.5.4.4.7-.1 1.300-1.200 2-2.300 1.900-3.500-.3-6.700-3.400-7-6.800C6.900 8.600 7.700 7.600 8.900 7.600z"/></svg><span>WhatsApp</span></a>
 <script type="module" src="/src/page.ts"></script>
 </body>
 </html>

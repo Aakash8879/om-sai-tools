@@ -1,6 +1,7 @@
 import '@fontsource-variable/anek-latin/wdth.css';
 import './styles.css';
 import { business, hoursInZone, openStatus } from './business';
+import { setUpChat } from './chat';
 import { setUpLanguage } from './language';
 import { setUpMenu } from './menu';
 import { dimension, drawingText, enquiryText, HALF_WIDTH, isReference, SAMPLES, tipProfile, type TipShape, type ToolSpec } from './tool-spec';
@@ -57,9 +58,16 @@ waiting.push(() => {
 const header = $('header');
 const themeColor = $<HTMLMetaElement>('meta[name=theme-color]');
 const fields = [...document.querySelectorAll<HTMLElement>('[data-field]')];
+const places = [...document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]:not(.nav-quote)')];
 const paintHeader = () => {
   const under = fields.find((f) => f.getBoundingClientRect().bottom > 40);
   const field = under?.dataset.field ?? 'oxide';
+  // The menu marks the section being read, a little above the middle of the screen
+  const reading = fields.find((f) => f.getBoundingClientRect().bottom > innerHeight * 0.45);
+  for (const a of places) {
+    if (a.hash === `#${reading?.id}`) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  }
   if (header.dataset.on !== field || !themeColor.dataset.set) {
     header.dataset.on = field;
     themeColor.dataset.set = 'yes';
@@ -198,8 +206,7 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-turn]')) {
   });
 }
 
-/* Floating WhatsApp button on phones. It shrinks to an icon after the first screen, and steps
-   aside wherever the page offers its own WhatsApp button, so it never covers the form or contacts. */
+/* WhatsApp buttons. The floating one on phones shrinks to an icon after the first screen. */
 const chat = $<HTMLAnchorElement>('#chat');
 if (business.hasWhatsApp) {
   const href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(words.greeting)}`;
@@ -209,15 +216,7 @@ if (business.hasWhatsApp) {
   }
   $<HTMLAnchorElement>('#send-drawing').href = `https://wa.me/${business.phoneE164.replace('+', '')}?text=${encodeURIComponent(drawingText(undefined, lang))}`;
   $('#drawing-first').hidden = false;
-  const inView = new Set<Element>();
-  const covered = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      if (isIntersecting) inView.add(target);
-      else inView.delete(target);
-    }
-    chat.classList.toggle('away', inView.size > 0);
-  });
-  for (const node of [$('#drawing-first'), form, $('#details'), $('footer')]) covered.observe(node);
+  setUpChat(chat, [$('#drawing-first'), form, $('#details'), $('footer')]);
   new IntersectionObserver(([entry]) => chat.classList.toggle('small', !entry.isIntersecting)).observe($('.hero-text'));
 }
 
